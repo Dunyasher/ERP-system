@@ -19,6 +19,7 @@ const Courses = () => {
     categoryType: 'course',
     description: ''
   });
+  const [courseFilterCategoryId, setCourseFilterCategoryId] = useState(''); // Only show courses tied to selected class
   const [formData, setFormData] = useState({
     name: '',
     categoryId: '',
@@ -39,12 +40,13 @@ const Courses = () => {
     learningOutcomes: []
   });
 
-  // Fetch courses - optimized for performance
+  // Fetch courses - only when a class is selected, shows only courses tied to that class
   const { data: courses = [], isLoading, refetch: refetchCourses } = useQuery({
-    queryKey: ['courses'],
+    queryKey: ['courses', courseFilterCategoryId || null],
     queryFn: async () => {
       try {
-        const response = await api.get('/courses');
+        const params = courseFilterCategoryId ? { categoryId: courseFilterCategoryId } : {};
+        const response = await api.get('/courses', { params });
         const coursesData = response.data || [];
         return Array.isArray(coursesData) ? coursesData : [];
       } catch (error) {
@@ -53,10 +55,11 @@ const Courses = () => {
         return [];
       }
     },
-    staleTime: 2 * 60 * 1000, // 2 minutes - data is fresh for 2 minutes
-    gcTime: 5 * 60 * 1000, // Keep cache for 5 minutes
-    retry: 1, // Retry once on failure
-    retryDelay: 500 // Faster retry delay
+    enabled: !!courseFilterCategoryId, // Only fetch when a class is selected
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: 1,
+    retryDelay: 500
   });
 
   // Fetch categories filtered by instituteType - automatically updates when categories are added/updated
@@ -132,6 +135,9 @@ const Courses = () => {
     onSuccess: async (response) => {
       console.log('✅ Course mutation success:', response.data);
       const newCourse = response.data;
+      // Switch filter to new course's class so it appears immediately
+      const newCategoryId = newCourse.categoryId?._id || newCourse.categoryId;
+      if (newCategoryId) setCourseFilterCategoryId(newCategoryId);
       console.log('📝 New course details:', {
         _id: newCourse._id,
         name: newCourse.name,
@@ -403,7 +409,7 @@ const Courses = () => {
             Courses Management
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Manage all courses in the system
+            Only courses tied to the selected class are shown. Select a class to view and manage its courses.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -439,17 +445,29 @@ const Courses = () => {
         </div>
       </div>
 
-      {/* Search Bar */}
+      {/* Class filter and Search */}
       <div className="card">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-          <input
-            type="text"
-            placeholder="Search by name, category, or serial number..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-          />
+        <div className="flex flex-col sm:flex-row gap-3">
+          <select
+            value={courseFilterCategoryId}
+            onChange={(e) => setCourseFilterCategoryId(e.target.value)}
+            className="flex-1 sm:max-w-[280px] border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2.5 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500"
+          >
+            <option value="">Select class to view courses</option>
+            {allCategories.map((cat) => (
+              <option key={cat._id} value={cat._id}>{cat.name}</option>
+            ))}
+          </select>
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <input
+              type="text"
+              placeholder="Search by name, category, or serial number..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            />
+          </div>
         </div>
       </div>
 
@@ -486,7 +504,13 @@ const Courses = () => {
               <tr>
                 <td colSpan="7" className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                   <BookOpen className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                  <p>No courses found</p>
+                  <p>
+                    {!courseFilterCategoryId
+                      ? 'Select a class above to view its courses'
+                      : isLoading
+                      ? 'Loading courses...'
+                      : 'No courses found for this class'}
+                  </p>
                 </td>
               </tr>
             ) : (

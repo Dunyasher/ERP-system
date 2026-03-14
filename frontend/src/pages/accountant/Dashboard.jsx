@@ -118,12 +118,12 @@ const AccountantDashboard = () => {
       onClick: () => navigate('/accountant/students')
     },
     {
-      title: 'Fee Reports',
-      description: 'View complete fee history and reports',
+      title: 'Fees Overview',
+      description: 'View complete fee history and summaries',
       icon: FileText,
       color: 'from-purple-500 to-purple-600',
       hoverColor: 'hover:from-purple-600 hover:to-purple-700',
-      onClick: () => navigate('/accountant/reports')
+      onClick: () => navigate('/admin/fees/overview')
     }
   ];
 

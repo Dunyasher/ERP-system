@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, Search, GraduationCap, User, Mail, Phone, CreditCard, Award, Users, X, DollarSign, TrendingDown, UserX, CheckCircle, CircleDot, UserMinus, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, BarChart3 } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, GraduationCap, User, Mail, Phone, CreditCard, Award, Users, X, DollarSign, TrendingDown, UserX, UserCheck, CheckCircle, CircleDot, UserMinus, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, BarChart3 } from 'lucide-react';
 
 const Teachers = () => {
   const queryClient = useQueryClient();
@@ -19,6 +19,14 @@ const Teachers = () => {
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [editingTeacher, setEditingTeacher] = useState(null);
   const [selectedTeacher, setSelectedTeacher] = useState(null);
+  const [showActionDropdown, setShowActionDropdown] = useState(null);
+  const [showSalaryModal, setShowSalaryModal] = useState(false);
+  const [teacherForSalary, setTeacherForSalary] = useState(null);
+  const [salaryDoneMonth, setSalaryDoneMonth] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+  const [salaryAmount, setSalaryAmount] = useState('');
   const [emailError, setEmailError] = useState('');
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
   const [categoryFormData, setCategoryFormData] = useState({
@@ -481,6 +489,74 @@ const Teachers = () => {
     }
   };
 
+  const handleActivate = (teacher) => {
+    if (window.confirm(`Activate ${teacher.personalInfo?.fullName || 'this teacher'}?`)) {
+      api.put(`/teachers/${teacher._id}`, {
+        ...teacher,
+        employment: { ...teacher.employment, status: 'active' }
+      }).then(() => {
+        queryClient.invalidateQueries({ queryKey: ['teachers'] });
+        toast.success('Teacher activated');
+      }).catch(err => toast.error(err.response?.data?.message || 'Failed to activate'));
+    }
+  };
+
+  // Add Salary: opens Edit form to enter/update teacher salary
+  const handleAddSalary = (teacher, e) => {
+    if (e) e.stopPropagation();
+    handleEdit(teacher, e);
+    setShowActionDropdown(null);
+  };
+
+  // Mark as Done: opens modal to confirm salary and add to expenses, or skip (void)
+  const handleMarkAsDone = (teacher) => {
+    const defaultAmount = teacher.salary?.totalSalary ?? teacher.salary?.basicSalary ?? (teacher.salary?.allowances || 0);
+    setTeacherForSalary(teacher);
+    setSalaryAmount(defaultAmount > 0 ? String(defaultAmount) : '');
+    const d = new Date();
+    setSalaryDoneMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    setShowSalaryModal(true);
+    setShowActionDropdown(null);
+  };
+
+  const salaryDoneMutation = useMutation({
+    mutationFn: async () => {
+      const amount = parseFloat(salaryAmount) || 0;
+      if (!amount || amount <= 0) throw new Error('Please enter a valid salary amount');
+      const [year, month] = salaryDoneMonth.split('-').map(Number);
+      const paymentDate = new Date(year, month - 1, new Date().getDate());
+      const response = await api.post('/expenses', {
+        category: 'salary',
+        description: `Salary - ${teacherForSalary.personalInfo?.fullName || 'Teacher'}`,
+        amount,
+        date: paymentDate.toISOString(),
+        notes: `Teacher: ${teacherForSalary.personalInfo?.fullName}`,
+        teacherId: teacherForSalary._id
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success('Salary recorded and added to expenses');
+      setShowSalaryModal(false);
+      setTeacherForSalary(null);
+      setSalaryAmount('');
+      queryClient.invalidateQueries({ queryKey: ['teachers'] });
+      queryClient.invalidateQueries({ queryKey: ['expenses'] });
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.message || err.message || 'Failed to record salary');
+    }
+  });
+
+  const handleSalaryConfirm = () => {
+    const amount = parseFloat(salaryAmount) || 0;
+    if (!amount || amount <= 0) {
+      toast.error('Please enter a valid salary amount');
+      return;
+    }
+    salaryDoneMutation.mutate();
+  };
+
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this teacher? This cannot be undone.')) {
       deleteMutation.mutate(id);
@@ -811,19 +887,72 @@ const Teachers = () => {
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
+                          <div className="relative flex justify-end">
                             <button
-                              onClick={() => handleEdit(teacher)}
-                              className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 text-sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowActionDropdown(showActionDropdown === teacher._id ? null : teacher._id);
+                              }}
+                              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center gap-2"
                             >
-                              <Edit className="w-4 h-4" /> Edit
+                              Actions
+                              <ChevronDown className="w-4 h-4" />
                             </button>
-                            <button
-                              onClick={() => handleDeactivate(teacher)}
-                              className="text-red-600 dark:text-red-400 hover:underline flex items-center gap-1 text-sm"
-                            >
-                              <UserX className="w-4 h-4" /> Deactivate
-                            </button>
+                            {showActionDropdown === teacher._id && (
+                              <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-20 py-1">
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleEdit(teacher);
+                                    setShowActionDropdown(null);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 flex items-center gap-2"
+                                >
+                                  <Edit className="w-4 h-4" /> Edit
+                                </button>
+                                {status === 'active' ? (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeactivate(teacher);
+                                      setShowActionDropdown(null);
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
+                                  >
+                                    <UserX className="w-4 h-4" /> Deactivate
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleActivate(teacher);
+                                      setShowActionDropdown(null);
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-sm text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 flex items-center gap-2"
+                                  >
+                                    <UserCheck className="w-4 h-4" /> Activate
+                                  </button>
+                                )}
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleAddSalary(teacher, e);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 flex items-center gap-2"
+                                >
+                                  <DollarSign className="w-4 h-4" /> Add Salary
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleMarkAsDone(teacher);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 flex items-center gap-2"
+                                >
+                                  <CheckCircle className="w-4 h-4" /> Mark as Done
+                                </button>
+                              </div>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -856,6 +985,78 @@ const Teachers = () => {
           </div>
         </div>
       </div>
+
+      {/* Mark as Done Modal - confirm salary and add to expenses, or skip (void) */}
+      {showSalaryModal && teacherForSalary && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full p-6">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+              <DollarSign className="w-6 h-6 text-emerald-500" />
+              Mark Salary as Done
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+              Confirm salary for <strong>{teacherForSalary.personalInfo?.fullName || 'Teacher'}</strong>. If you enter an amount and confirm, it will be added to expenses. If you skip or leave empty, no expense will be recorded.
+            </p>
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Salary Amount (Rs)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={salaryAmount}
+                  onChange={(e) => setSalaryAmount(e.target.value)}
+                  placeholder="Enter amount (or add via Edit first)"
+                  className="w-full border-2 border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:bg-gray-700 dark:text-white"
+                />
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  Enter amount to add to expenses. Leave empty or skip to void—no expense will be added.
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Payment month
+                </label>
+                <input
+                  type="month"
+                  value={salaryDoneMonth}
+                  onChange={(e) => setSalaryDoneMonth(e.target.value)}
+                  className="w-full border-2 border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:bg-gray-700 dark:text-white"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSalaryModal(false);
+                  setTeacherForSalary(null);
+                  setSalaryAmount('');
+                }}
+                className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
+                Skip (Void)
+              </button>
+              <button
+                onClick={handleSalaryConfirm}
+                disabled={salaryDoneMutation.isLoading || !salaryAmount || parseFloat(salaryAmount) <= 0}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {salaryDoneMutation.isLoading ? (
+                  'Recording...'
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4" />
+                    Confirm & Add to Expenses
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Add/Edit Form Modal */}
       {showForm && (

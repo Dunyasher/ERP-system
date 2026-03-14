@@ -28,7 +28,8 @@ import {
   Eye,
   BarChart3,
   MoreVertical,
-  UserX
+  UserX,
+  ChevronDown
 } from 'lucide-react';
 
 const Classes = () => {
@@ -67,6 +68,7 @@ const Classes = () => {
     room: ''
   });
   const [editingClass, setEditingClass] = useState(null);
+  const [showActionDropdown, setShowActionDropdown] = useState(null);
   const [newClassForm, setNewClassForm] = useState({
     name: '',
     instituteType: '',
@@ -132,6 +134,11 @@ const Classes = () => {
     return teachersArray;
   }, [teachers]);
 
+  // Close action dropdown when details panel opens
+  useEffect(() => {
+    setShowActionDropdown(null);
+  }, [selectedClass]);
+
   // Clear category and instructor selection when institute type changes
   useEffect(() => {
     if (newClassForm.instituteType) {
@@ -146,17 +153,14 @@ const Classes = () => {
     }
   }, [newClassForm.instituteType, teachers, newClassForm.categoryId, filteredTeachers, allCategories]);
 
-  // Fetch all classes
+  // Fetch courses - when "All" selected, show all; when a class selected, show only that class's courses
   const { data: classesData = [], isLoading, error: classesError, refetch: refetchClasses } = useQuery({
-    queryKey: ['classes'],
+    queryKey: ['classes', filters.categoryId ?? 'all'],
     queryFn: async () => {
       try {
-        const response = await api.get('/classes');
-        console.log('📋 Classes API Response:', response.data);
-        // Ensure we always return an array
+        const params = filters.categoryId ? { categoryId: filters.categoryId } : {};
+        const response = await api.get('/classes', { params });
         const classesArray = Array.isArray(response.data) ? response.data : [];
-        console.log('📋 Processed Classes Count:', classesArray.length);
-        // Sort alphabetically A-Z by name
         return classesArray.sort((a, b) => {
           const nameA = (a.name || '').toLowerCase().trim();
           const nameB = (b.name || '').toLowerCase().trim();
@@ -165,18 +169,15 @@ const Classes = () => {
       } catch (error) {
         console.error('❌ Error fetching classes:', error);
         toast.error('Failed to load classes. Please try again.');
-        return []; // Return empty array on error
+        return [];
       }
     },
+    enabled: true, // Always fetch (shows all when no filter, or filtered by class)
     refetchOnMount: true,
-    refetchOnWindowFocus: false,
-    staleTime: 0,
-    cacheTime: 0,
-    refetchOnWindowFocus: false,
-    staleTime: 30000 // Cache for 30 seconds
+    staleTime: 30000
   });
 
-  // Use sorted classes
+  // Use fetched courses (all when no filter, or filtered by selected class)
   const classes = classesData;
 
   // Filter classes based on search term and filters
@@ -394,6 +395,25 @@ const Classes = () => {
   const handleDeactivate = (id, className) => {
     if (window.confirm(`Are you sure you want to deactivate "${className}"? You can reactivate it later from the edit form.`)) {
       deactivateClassMutation.mutate(id);
+    }
+  };
+
+  const deleteClassMutation = useMutation({
+    mutationFn: async (id) => api.delete(`/courses/${id}`),
+    onSuccess: (_, deletedId) => {
+      queryClient.invalidateQueries({ queryKey: ['classes'] });
+      setSelectedClass(null);
+      setShowActionDropdown(null);
+      toast.success('Class deleted successfully!');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to delete class');
+    }
+  });
+
+  const handleDelete = (id, className) => {
+    if (window.confirm(`Are you sure you want to delete "${className}"? This will remove the class from the list.`)) {
+      deleteClassMutation.mutate(id);
     }
   };
 
@@ -1297,7 +1317,7 @@ const Classes = () => {
           onChange={(e) => setFilters({ ...filters, categoryId: e.target.value })}
           className="w-[250px] px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         >
-          <option value="">Grade</option>
+          <option value="">All Classes</option>
           {allCategories.map((cat) => (
             <option key={cat._id} value={cat._id}>{cat.name}</option>
           ))}
@@ -1340,7 +1360,13 @@ const Classes = () => {
                 <tr>
                   <td colSpan="5" className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                     <BookOpen className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                    <p>{isLoading ? 'Loading classes...' : 'No classes found'}</p>
+                    <p>
+                      {isLoading
+                        ? 'Loading courses...'
+                        : filters.categoryId
+                        ? 'No courses found for this class'
+                        : 'No courses found. Add classes to get started.'}
+                    </p>
                   </td>
                 </tr>
               ) : (
@@ -1390,41 +1416,86 @@ const Classes = () => {
                         </span>
                       </td>
                       <td className="px-5 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="relative flex justify-end">
                           <button
-                            onClick={() => setSelectedClass(classItem)}
-                            className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg"
-                            title="View Details"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowActionDropdown(showActionDropdown === classItem._id ? null : classItem._id);
+                            }}
+                            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center gap-2"
                           >
-                            <Eye className="w-4 h-4" />
+                            Action
+                            <ChevronDown className="w-4 h-4" />
                           </button>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); handleEditClass(classItem); }}
-                            className="p-2 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-lg"
-                            title="Edit"
-                          >
-                            <Edit className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); handleDeactivate(classItem._id, classItem.name); }}
-                            className="p-2 text-gray-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg"
-                            title="Deactivate"
-                          >
-                            <UserX className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => setSelectedClass(classItem)}
-                            className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg"
-                            title="Analytics"
-                          >
-                            <BarChart3 className="w-4 h-4" />
-                          </button>
-                          <button
-                            className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
-                            title="More options"
-                          >
-                            <MoreVertical className="w-4 h-4" />
-                          </button>
+                          {showActionDropdown === classItem._id && (
+                            <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-20 py-1">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedClass(classItem);
+                                  setShowActionDropdown(null);
+                                }}
+                                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+                              >
+                                <Eye className="w-4 h-4" />
+                                View Details
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEditClass(classItem);
+                                  setShowActionDropdown(null);
+                                }}
+                                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+                              >
+                                <Edit className="w-4 h-4" />
+                                Edit
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeactivate(classItem._id, classItem.name);
+                                  setShowActionDropdown(null);
+                                }}
+                                className="w-full text-left px-4 py-2 text-sm text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 flex items-center gap-2"
+                              >
+                                <UserX className="w-4 h-4" />
+                                Deactivate
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDelete(classItem._id, classItem.name);
+                                  setShowActionDropdown(null);
+                                }}
+                                className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                Delete
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedClass(classItem);
+                                  setShowActionDropdown(null);
+                                }}
+                                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+                              >
+                                <BarChart3 className="w-4 h-4" />
+                                Analytics
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setShowActionDropdown(null);
+                                }}
+                                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+                              >
+                                <MoreVertical className="w-4 h-4" />
+                                More Options
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </td>
                     </tr>

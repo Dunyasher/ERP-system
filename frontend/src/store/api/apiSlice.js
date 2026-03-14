@@ -43,7 +43,6 @@ export const apiSlice = createApi({
     'Invoices',
     'Attendance',
     'Expenses',
-    'Reports',
     'Dashboard',
     'Categories',
     'Notifications',

@@ -568,13 +568,6 @@ const AdminDashboard = () => {
               </div>
               Monthly Financial Summary
             </h2>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/reports')}
-              className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-            >
-              View All
-            </button>
           </div>
           <div className="h-64">
             {monthlyChartData.length > 0 ? (

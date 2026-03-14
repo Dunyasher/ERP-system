@@ -11,7 +11,12 @@ const { authenticate, authorize } = require('../middleware/auth');
 // @access  Private (Admin, Accountant)
 router.get('/', authenticate, authorize('admin', 'super_admin', 'accountant'), async (req, res) => {
   try {
-    const courses = await Course.find({ status: 'published' })
+    const query = { status: { $in: ['published', 'draft'] } };
+    // Filter by user's college (super_admin sees all)
+    if (req.collegeId && req.user?.role !== 'super_admin') {
+      query.collegeId = req.collegeId;
+    }
+    const courses = await Course.find(query)
       .populate('categoryId', 'name instituteType')
       .populate('instructorId', 'personalInfo.fullName')
       .sort({ name: 1 });

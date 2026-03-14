@@ -10,14 +10,12 @@ import {
   GraduationCap,
   FileText,
   DollarSign,
-  BarChart3,
   Settings,
   UserCircle,
   LogOut,
   Menu,
   X,
   TrendingDown,
-  FileBarChart,
   School,
   Calendar,
   UserPlus,
@@ -59,7 +57,6 @@ const Layout = () => {
     { name: 'Teachers', path: '/admin/teachers', icon: Users, hasSubmenu: false },
     { name: 'Classes', path: '/admin/classes', icon: BookOpen, hasSubmenu: false },
     { name: 'Attendance', path: '/admin/attendance', icon: Calendar, hasSubmenu: false },
-    { name: 'Exams', path: '/admin/reports', icon: FileBarChart, hasSubmenu: false },
     { name: 'Accounting', path: '/admin/accountant-settings', icon: DollarSign, hasSubmenu: false },
     { name: 'Settings', path: '/admin/settings', icon: Settings, hasSubmenu: true },
     { name: 'Messages', path: '/admin/messages', icon: MessageSquare, hasSubmenu: false },
@@ -71,7 +68,6 @@ const Layout = () => {
     { name: 'All Students', path: '/admin/students', icon: Users },
     { name: 'All Courses', path: '/admin/courses', icon: BookOpen },
     { name: 'Expenses', path: '/admin/expenses', icon: TrendingDown },
-    { name: 'Reports', path: '/admin/reports', icon: BarChart3 },
     { name: 'Settings', path: '/admin/settings', icon: Settings },
   ];
 
@@ -97,7 +93,6 @@ const Layout = () => {
     { name: 'Fees Overview', path: '/admin/fees/overview', icon: DollarSign },
     { name: 'Monthly Payments', path: '/accountant/monthly-payments', icon: Calendar },
     { name: 'Payment Records', path: '/accountant/payment-records', icon: FileText },
-    { name: 'Reports', path: '/accountant/reports', icon: BarChart3 },
   ];
 
   const menu = user?.role === 'super_admin'

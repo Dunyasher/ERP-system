@@ -29,9 +29,6 @@ const Teachers = lazy(() => import('./pages/admin/Teachers'));
 const StaffManagement = lazy(() => import('./pages/admin/StaffManagement'));
 const AccountantManagement = lazy(() => import('./pages/admin/AccountantManagement'));
 const Courses = lazy(() => import('./pages/admin/Courses'));
-const Reports = lazy(() => import('./pages/admin/Reports'));
-const AccountsSummaryReport = lazy(() => import('./pages/admin/AccountsSummaryReport'));
-const DateReport = lazy(() => import('./pages/admin/DateReport'));
 const Classes = lazy(() => import('./pages/admin/Classes'));
 const Categories = lazy(() => import('./pages/admin/Categories'));
 const InstituteTypes = lazy(() => import('./pages/admin/InstituteTypes'));
@@ -155,9 +152,6 @@ function AppRoutes() {
         <Route path="/admin/fees/receipt/:id" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'accountant']}><Suspense fallback={<RouteLoader />}><FeeReceipt /></Suspense></ProtectedRoute>} />
         <Route path="/admin/expenses" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'accountant']}><Suspense fallback={<RouteLoader />}><ExpenseManagement /></Suspense></ProtectedRoute>} />
         <Route path="/admin/expenses/report" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><DailyExpenseReport /></Suspense></ProtectedRoute>} />
-        <Route path="/admin/reports" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'accountant']}><Suspense fallback={<RouteLoader />}><Reports /></Suspense></ProtectedRoute>} />
-        <Route path="/admin/reports/accounts-summary" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'accountant']}><Suspense fallback={<RouteLoader />}><AccountsSummaryReport /></Suspense></ProtectedRoute>} />
-        <Route path="/admin/reports/date-report" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'accountant']}><Suspense fallback={<RouteLoader />}><DateReport /></Suspense></ProtectedRoute>} />
         <Route path="/admin/accountant-settings" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'accountant']}><Suspense fallback={<RouteLoader />}><AccountantSettings /></Suspense></ProtectedRoute>} />
         <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><Settings /></Suspense></ProtectedRoute>} />
         <Route path="/teacher/dashboard" element={<ProtectedRoute allowedRoles={['teacher']}><Suspense fallback={<RouteLoader />}><TeacherDashboard /></Suspense></ProtectedRoute>} />
@@ -171,7 +165,6 @@ function AppRoutes() {
         <Route path="/accountant/students/:id/fee-history" element={<ProtectedRoute allowedRoles={['accountant']}><Suspense fallback={<RouteLoader />}><StudentFeeHistory /></Suspense></ProtectedRoute>} />
         <Route path="/accountant/monthly-payments" element={<ProtectedRoute allowedRoles={['accountant']}><Suspense fallback={<RouteLoader />}><MonthlyPayments /></Suspense></ProtectedRoute>} />
         <Route path="/accountant/payment-records" element={<ProtectedRoute allowedRoles={['accountant']}><Suspense fallback={<RouteLoader />}><PaymentRecords /></Suspense></ProtectedRoute>} />
-        <Route path="/accountant/reports" element={<ProtectedRoute allowedRoles={['accountant']}><Suspense fallback={<RouteLoader />}><Reports /></Suspense></ProtectedRoute>} />
         <Route path="/student/dashboard" element={<ProtectedRoute allowedRoles={['student']}><Suspense fallback={<RouteLoader />}><StudentDashboard /></Suspense></ProtectedRoute>} />
         <Route path="/student/attendance" element={<ProtectedRoute allowedRoles={['student']}><Suspense fallback={<RouteLoader />}><StudentAttendance /></Suspense></ProtectedRoute>} />
         <Route path="/student/fees" element={<ProtectedRoute allowedRoles={['student']}><Suspense fallback={<RouteLoader />}><StudentFees /></Suspense></ProtectedRoute>} />

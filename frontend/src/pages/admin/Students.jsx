@@ -420,6 +420,13 @@ const Students = () => {
     });
   };
 
+  const formatDateForInput = (date) => {
+    if (!date) return '';
+    const d = typeof date === 'string' ? new Date(date) : date;
+    if (isNaN(d.getTime())) return '';
+    return d.toISOString().split('T')[0];
+  };
+
   const handleEdit = (student) => {
     setEditingStudent(student);
     
@@ -432,7 +439,10 @@ const Students = () => {
     setFormData({
       email: student.userId?.email || '',
       password: '',
-      personalInfo: student.personalInfo || {},
+      personalInfo: {
+        ...student.personalInfo,
+        dateOfBirth: formatDateForInput(student.personalInfo?.dateOfBirth) || student.personalInfo?.dateOfBirth || ''
+      },
       contactInfo: student.contactInfo || {},
       parentInfo: student.parentInfo || {},
       academicInfo: {
@@ -643,7 +653,7 @@ const Students = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 w-full">
       {/* Top header bar - dark blue */}
       <div className="bg-blue-800 dark:bg-blue-900 rounded-lg px-6 py-4 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-white">Student Fee History</h1>
@@ -774,20 +784,20 @@ const Students = () => {
         ))}
       </div>
 
-      {/* Students Table */}
-      <div className="card overflow-x-auto">
-        <table className="w-full">
+      {/* Students Table - full width, no horizontal scroll */}
+      <div className="card w-full overflow-hidden">
+        <table className="w-full max-w-full" style={{ tableLayout: 'fixed' }}>
           <thead>
             <tr className="bg-blue-600 text-white">
-              <th className="px-4 py-3 text-left text-sm font-semibold">ID</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold">Photo</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold">Name</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold">Class</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold">Parent Contact</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold">Total Fees</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold">Paid</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold">Remaining</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold">Action</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold w-[90px]">ID</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold w-[70px]">Photo</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold" style={{ width: '14%' }}>Name</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold" style={{ width: '12%' }}>Class</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold" style={{ width: '12%' }}>Parent Contact</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold" style={{ width: '12%' }}>Total Fees</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold" style={{ width: '10%' }}>Paid</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold" style={{ width: '14%' }}>Remaining</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold w-[100px]">Action</th>
             </tr>
           </thead>
           <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
@@ -822,13 +832,13 @@ const Students = () => {
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                    <td className="px-4 py-4 text-sm text-gray-900 dark:text-white">
                       {student.personalInfo?.fullName || 'N/A'}
                     </td>
-                    <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                    <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400">
                       {student.academicInfo?.courseId?.name || student.academicInfo?.courseName || 'N/A'}
                     </td>
-                    <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                    <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400">
                       {student.parentInfo?.fatherPhone || student.parentInfo?.motherPhone || 'N/A'}
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap text-sm">
@@ -1242,20 +1252,6 @@ const Students = () => {
                         <input
                           type="text"
                           required
-                          value={formData.contactInfo.address.street}
-                          onChange={(e) => setFormData({
-                            ...formData,
-                            contactInfo: { 
-                              ...formData.contactInfo, 
-                              address: { ...formData.contactInfo.address, street: e.target.value }
-                            }
-                          })}
-                          className="input-field"
-                          placeholder="Street Address"
-                        />
-                        <input
-                          type="text"
-                          required
                           value={formData.contactInfo.address.city}
                           onChange={(e) => setFormData({
                             ...formData,
@@ -1266,32 +1262,6 @@ const Students = () => {
                           })}
                           className="input-field"
                           placeholder="City"
-                        />
-                        <input
-                          type="text"
-                          value={formData.contactInfo.address.state}
-                          onChange={(e) => setFormData({
-                            ...formData,
-                            contactInfo: { 
-                              ...formData.contactInfo, 
-                              address: { ...formData.contactInfo.address, state: e.target.value }
-                            }
-                          })}
-                          className="input-field"
-                          placeholder="State/Province"
-                        />
-                        <input
-                          type="text"
-                          value={formData.contactInfo.address.zipCode}
-                          onChange={(e) => setFormData({
-                            ...formData,
-                            contactInfo: { 
-                              ...formData.contactInfo, 
-                              address: { ...formData.contactInfo.address, zipCode: e.target.value }
-                            }
-                          })}
-                          className="input-field"
-                          placeholder="Zip/Postal Code"
                         />
                       </div>
                     </div>

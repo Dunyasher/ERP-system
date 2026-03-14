@@ -876,32 +876,6 @@ const StudentDetails = () => {
                     {studentDetail.parentInfo?.fatherPhone || 'N/A'}
                   </p>
                 </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Mother's Name</p>
-                  <p className="font-semibold text-gray-900 dark:text-white">
-                    {studentDetail.parentInfo?.motherName || 'N/A'}
-                  </p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Mother's Phone</p>
-                  <p className="font-semibold text-gray-900 dark:text-white flex items-center gap-1">
-                    <PhoneCall className="w-3 h-3" />
-                    {studentDetail.parentInfo?.motherPhone || 'N/A'}
-                  </p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Guardian Name</p>
-                  <p className="font-semibold text-gray-900 dark:text-white">
-                    {studentDetail.parentInfo?.guardianName || 'N/A'}
-                  </p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Guardian Phone</p>
-                  <p className="font-semibold text-gray-900 dark:text-white flex items-center gap-1">
-                    <PhoneCall className="w-3 h-3" />
-                    {studentDetail.parentInfo?.guardianPhone || 'N/A'}
-                  </p>
-                </div>
               </div>
             </div>
           </div>
