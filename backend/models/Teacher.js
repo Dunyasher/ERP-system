@@ -153,5 +153,5 @@ teacherSchema.pre('save', function(next) {
   next();
 });
 
-module.exports = mongoose.model('Teacher', teacherSchema);
+module.exports = mongoose.models.Teacher || mongoose.model('Teacher', teacherSchema);
 

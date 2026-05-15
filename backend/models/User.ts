@@ -1,16 +1,21 @@
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-const { generateSerialNumber } = require('../utils/autoSerialNumber');
+import mongoose, { Schema, Document, Model } from 'mongoose';
+import bcrypt from 'bcryptjs';
+import { generateSerialNumber } from '../utils/autoSerialNumber';
+import { IUser } from '../types/core';
 
-const userSchema = new mongoose.Schema({
+export interface IUserDocument extends IUser, Document {
+  comparePassword(candidatePassword: string): Promise<boolean>;
+}
+
+const userSchema = new Schema<IUserDocument>({
   srNo: {
     type: String,
     unique: true
   },
   collegeId: {
-    type: mongoose.Schema.Types.ObjectId,
+    type: Schema.Types.ObjectId,
     ref: 'College',
-    required: function() {
+    required: function(this: IUserDocument) {
       return this.role !== 'super_admin';
     },
     index: true
@@ -36,11 +41,9 @@ const userSchema = new mongoose.Schema({
     required: true,
     minlength: 6
   },
-  // Temporary password storage for super admin viewing (optional, not hashed)
-  // This is only set when password is created/reset by super admin
   tempPassword: {
     type: String,
-    select: false // Not selected by default for security
+    select: false
   },
   role: {
     type: String,
@@ -50,7 +53,7 @@ const userSchema = new mongoose.Schema({
   uniqueId: {
     type: String,
     unique: true,
-    sparse: true // Allows null values but ensures uniqueness when present
+    sparse: true
   },
   profile: {
     firstName: String,
@@ -77,14 +80,14 @@ const userSchema = new mongoose.Schema({
 userSchema.index({ email: 1, collegeId: 1 }, { unique: true, sparse: true });
 
 // Hash password before saving
-userSchema.pre('save', async function(next) {
+userSchema.pre('save', async function(this: IUserDocument, next) {
   if (!this.isModified('password')) return next();
   this.password = await bcrypt.hash(this.password, 10);
   next();
 });
 
 // Compare password method
-userSchema.methods.comparePassword = async function(candidatePassword) {
+userSchema.methods.comparePassword = async function(this: IUserDocument, candidatePassword: string): Promise<boolean> {
   if (!candidatePassword || !this.password) {
     return false;
   }
@@ -97,29 +100,26 @@ userSchema.methods.comparePassword = async function(candidatePassword) {
 };
 
 // Generate SR No and Unique ID before saving
-userSchema.pre('save', async function(next) {
+userSchema.pre('save', async function(this: IUserDocument, next) {
   try {
     if (!this.srNo) {
       const prefix = this.role === 'teacher' ? 'TEA' : 
                      this.role === 'accountant' ? 'ACC' : 
                      this.role === 'student' ? 'STU' : 'USR';
       try {
-        this.srNo = await generateSerialNumber(prefix);
+        this.srNo = await (generateSerialNumber as any)(prefix);
       } catch (srError) {
         console.error('Error generating User SR No:', srError);
-        // Use fallback - timestamp based
         this.srNo = `${prefix}-${Date.now().toString().slice(-6)}`;
       }
     }
     
-    // Generate unique ID for teachers and accountants
     if ((this.role === 'teacher' || this.role === 'accountant') && !this.uniqueId) {
       const idPrefix = this.role === 'teacher' ? 'TID' : 'AID';
       try {
-        this.uniqueId = await generateSerialNumber(idPrefix);
+        this.uniqueId = await (generateSerialNumber as any)(idPrefix);
       } catch (idError) {
         console.error('Error generating Unique ID:', idError);
-        // Use fallback - timestamp based
         this.uniqueId = `${idPrefix}-${Date.now().toString().slice(-6)}`;
       }
     }
@@ -127,10 +127,9 @@ userSchema.pre('save', async function(next) {
     next();
   } catch (error) {
     console.error('Error in user pre-save hook:', error);
-    // Continue with save even if serial number generation fails
     next();
   }
 });
 
-module.exports = mongoose.model('User', userSchema);
-
+const User: Model<IUserDocument> = mongoose.models.User || mongoose.model<IUserDocument>('User', userSchema);
+export default User;

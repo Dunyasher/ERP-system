@@ -101,7 +101,7 @@ const AdminDashboard = () => {
       {/* Header: Logo, Today/This Month toggle, Date, Search */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold text-blue-600 dark:text-blue-400">ToBay</h1>
+
           <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600">
             <button
               type="button"

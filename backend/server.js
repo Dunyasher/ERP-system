@@ -48,11 +48,19 @@ app.use(express.urlencoded({
 app.use((req, res, next) => {
   if (req.body && req.body.collegeld) {
     req.body.collegeId = req.body.collegeld;
+    req.body.tenantId = req.body.collegeld;
     delete req.body.collegeld;
   }
   if (req.query && req.query.collegeld) {
     req.query.collegeId = req.query.collegeld;
+    req.query.tenantId = req.query.collegeld;
     delete req.query.collegeld;
+  }
+  if (req.body && req.body.collegeId && !req.body.tenantId) {
+    req.body.tenantId = req.body.collegeId;
+  }
+  if (req.query && req.query.collegeId && !req.query.tenantId) {
+    req.query.tenantId = req.query.collegeId;
   }
   next();
 });
@@ -150,6 +158,7 @@ app.use('/api/staff-requests', require('./routes/staffRequests'));
 app.use('/api/staff-categories', require('./routes/staffCategories'));
 app.use('/api/institute-types', require('./routes/instituteTypes'));
 app.use('/api/accountant', require('./routes/accountant'));
+app.use('/api/upload', require('./routes/upload'));
 console.log('✅ Accountant routes registered');
 console.log('   - POST /api/accountant/monthly-payments');
 console.log('   - GET /api/accountant/monthly-payments');

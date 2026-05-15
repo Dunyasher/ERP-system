@@ -50,5 +50,5 @@ const staffRequestSchema = new mongoose.Schema({
 staffRequestSchema.index({ status: 1, createdAt: -1 });
 staffRequestSchema.index({ requestedBy: 1 });
 
-module.exports = mongoose.model('StaffRequest', staffRequestSchema);
+module.exports = mongoose.models.StaffRequest || mongoose.model('StaffRequest', staffRequestSchema);
 

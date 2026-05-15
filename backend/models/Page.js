@@ -38,5 +38,5 @@ const pageSchema = new mongoose.Schema({
   timestamps: true
 });
 
-module.exports = mongoose.model('Page', pageSchema);
+module.exports = mongoose.models.Page || mongoose.model('Page', pageSchema);
 

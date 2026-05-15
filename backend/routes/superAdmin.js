@@ -7,6 +7,7 @@ const Student = require('../models/Student');
 const Teacher = require('../models/Teacher');
 const Course = require('../models/Course');
 const Expense = require('../models/Expense');
+const SubscriptionPayment = require('../models/SubscriptionPayment');
 const { authenticate, authorize } = require('../middleware/auth');
 
 // ============================================
@@ -303,8 +304,10 @@ router.get('/institutes/:id', authenticate, authorize('super_admin'), async (req
 // @access  Private (Super Admin)
 router.post('/institutes', authenticate, authorize('super_admin'), [
   body('name').notEmpty().trim().withMessage('Institute name is required'),
-  body('email').isEmail().normalizeEmail().withMessage('Valid email is required'),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+  body('email').isEmail().normalizeEmail().withMessage('Valid institute email is required'),
+  body('adminEmail').isEmail().normalizeEmail().withMessage('Valid admin email is required'),
+  body('password').optional({ checkFalsy: true }).isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+  body('adminPassword').notEmpty().withMessage('Admin password is required').isLength({ min: 6 }).withMessage('Admin password must be at least 6 characters'),
   body('instituteType').isIn(['school', 'college', 'academy', 'short_course']).withMessage('Invalid institute type'),
   body('contactInfo.phone').optional().trim(),
   body('subscription.plan').optional().isIn(['free', 'basic', 'premium', 'enterprise'])
@@ -327,9 +330,12 @@ router.post('/institutes', authenticate, authorize('super_admin'), [
     const college = await College.create({
       name: name.trim(),
       email: email.toLowerCase().trim(),
-      password: password,
+      password: password || adminPassword || 'defaultPassword123', // Fallback to adminPassword
       instituteType: instituteType,
-      contactInfo: contactInfo || {},
+      contactInfo: {
+        ...contactInfo,
+        phone: req.body.phone || contactInfo?.phone || ''
+      },
       subscription: {
         plan: subscription?.plan || 'free',
         startDate: subscription?.startDate ? new Date(subscription.startDate) : new Date(),
@@ -371,8 +377,28 @@ router.post('/institutes', authenticate, authorize('super_admin'), [
       }
     }
 
+    // Record payment if plan is not free
+    if (subscription?.plan && subscription.plan !== 'free') {
+      const planPrices = { basic: 50, premium: 150, enterprise: 500 };
+      const amount = planPrices[subscription.plan] || 0;
+
+      const expiryDate = (subscription.endDate && subscription.endDate !== '') 
+        ? new Date(subscription.endDate) 
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+      await SubscriptionPayment.create({
+        instituteId: college._id,
+        amount,
+        plan: subscription.plan,
+        expiryDate: expiryDate,
+        paymentMethod: 'cash',
+        status: 'completed',
+        notes: `Initial subscription payment for ${subscription.plan} plan`
+      });
+    }
+
     res.status(201).json({
-      message: 'Institute created successfully',
+      message: 'Institute and primary admin created successfully',
       institute: {
         id: college._id,
         name: college.name,
@@ -386,11 +412,28 @@ router.post('/institutes', authenticate, authorize('super_admin'), [
       } : null
     });
   } catch (error) {
-    console.error('Create institute error:', error);
+    console.error('❌ Create institute error:', error);
+    
     if (error.code === 11000) {
-      return res.status(400).json({ message: 'Institute with this email already exists' });
+      const field = Object.keys(error.keyPattern || {})[0] || 'record';
+      return res.status(400).json({ 
+        message: `Duplicate entry: An institute or user with this ${field} already exists.`,
+        error: error.message 
+      });
     }
-    res.status(500).json({ message: 'Server error', error: error.message });
+
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(err => err.message);
+      return res.status(400).json({ 
+        message: 'Validation failed: ' + messages.join(', '),
+        error: error.message 
+      });
+    }
+
+    res.status(500).json({ 
+      message: error.message || 'Server error occurred while creating institute',
+      error: error.message 
+    });
   }
 });
 
@@ -458,6 +501,26 @@ router.put('/institutes/:id/subscription', authenticate, authorize('super_admin'
     if (typeof isActive === 'boolean') college.subscription.isActive = isActive;
 
     await college.save();
+
+    // Record payment if plan is not free and isActive is true
+    if (plan !== 'free' && isActive) {
+      const planPrices = { basic: 50, premium: 150, enterprise: 500 }; // Example monthly prices
+      const amount = planPrices[plan] || 0;
+
+      const subExpiryDate = (endDate && endDate !== '') 
+        ? new Date(endDate) 
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+      await SubscriptionPayment.create({
+        instituteId: college._id,
+        amount,
+        plan: plan,
+        expiryDate: subExpiryDate,
+        paymentMethod: 'cash', // Default for manual update
+        status: 'completed',
+        notes: `Subscription updated by Super Admin to ${plan}`
+      });
+    }
 
     res.json({
       message: 'Subscription updated successfully',
@@ -640,21 +703,35 @@ router.get('/payments', authenticate, authorize('super_admin'), async (req, res)
   try {
     const { startDate, endDate, status, instituteId } = req.query;
     
-    // Placeholder for payment integration
-    // Integrate with Stripe, PayPal, or your payment gateway
-    const payments = [];
+    const query = {};
+    if (instituteId) query.instituteId = instituteId;
+    if (status) query.status = status;
+    if (startDate || endDate) {
+      query.paymentDate = {};
+      if (startDate) query.paymentDate.$gte = new Date(startDate);
+      if (endDate) query.paymentDate.$lte = new Date(endDate);
+    }
+
+    const payments = await SubscriptionPayment.find(query)
+      .populate('instituteId', 'name email instituteType')
+      .sort({ paymentDate: -1 });
 
     // Calculate revenue statistics
+    const now = new Date();
+    const startOfToday = new Date(now.setHours(0,0,0,0));
+    const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
     const revenueStats = {
-      today: 0,
-      thisWeek: 0,
-      thisMonth: 0,
-      total: 0,
+      today: payments.filter(p => p.paymentDate >= startOfToday).reduce((sum, p) => sum + p.amount, 0),
+      thisWeek: payments.filter(p => p.paymentDate >= startOfWeek).reduce((sum, p) => sum + p.amount, 0),
+      thisMonth: payments.filter(p => p.paymentDate >= startOfMonth).reduce((sum, p) => sum + p.amount, 0),
+      total: payments.reduce((sum, p) => sum + p.amount, 0),
       byPlan: {
-        free: 0,
-        basic: 0,
-        premium: 0,
-        enterprise: 0
+        free: payments.filter(p => p.plan === 'free').reduce((sum, p) => sum + p.amount, 0),
+        basic: payments.filter(p => p.plan === 'basic').reduce((sum, p) => sum + p.amount, 0),
+        premium: payments.filter(p => p.plan === 'premium').reduce((sum, p) => sum + p.amount, 0),
+        enterprise: payments.filter(p => p.plan === 'enterprise').reduce((sum, p) => sum + p.amount, 0)
       }
     };
 

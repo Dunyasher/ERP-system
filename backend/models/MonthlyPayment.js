@@ -95,5 +95,5 @@ monthlyPaymentSchema.pre('save', async function(next) {
 monthlyPaymentSchema.index({ studentId: 1, year: 1, month: 1 });
 monthlyPaymentSchema.index({ paymentDate: 1 });
 
-module.exports = mongoose.model('MonthlyPayment', monthlyPaymentSchema);
+module.exports = mongoose.models.MonthlyPayment || mongoose.model('MonthlyPayment', monthlyPaymentSchema);
 

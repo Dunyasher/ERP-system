@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const UserModule = require('../models/User');
+const User = UserModule.default || UserModule;
 
 /**
  * Verify JWT token and attach user to request
@@ -12,8 +13,11 @@ const authenticate = async (req, res, next) => {
       return res.status(401).json({ message: 'No token, authorization denied' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_secret_key');
-    const user = await User.findById(decoded.id)
+    const secret = process.env.JWT_SECRET || 'your_super_secret_jwt_key_change_this_in_production';
+    const decoded = jwt.verify(token, secret);
+    // Support both new TS token format (userId) and old format (id)
+    const userId = decoded.userId || decoded.id;
+    const user = await User.findById(userId)
       .select('-password')
       .populate('collegeId', 'name email isActive');
     

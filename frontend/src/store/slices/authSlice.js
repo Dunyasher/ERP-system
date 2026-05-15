@@ -42,9 +42,19 @@ export const checkAuth = createAsyncThunk(
 
       clearTimeout(timeoutId);
       authCheckInProgress = false;
+      // Backend can return either { user } or { data: user } or user directly.
+      const payload = response?.data || {};
+      const resolvedUser = payload?.data || payload?.user || payload;
+      const normalizedUser = resolvedUser && resolvedUser.role ? resolvedUser : null;
+
+      // If token exists but user payload is invalid, clear stale token.
+      if (!normalizedUser) {
+        localStorage.removeItem('token');
+      }
+
       return {
-        user: response.data,
-        token: token,
+        user: normalizedUser,
+        token: normalizedUser ? token : null,
       };
     } catch (error) {
       authCheckInProgress = false;
@@ -133,18 +143,18 @@ export const logout = createAsyncThunk('auth/logout', async () => {
 // If no token, we can immediately show login page (loading = false)
 // If token exists, we need to verify it (loading = true)
 // Only check localStorage once at module load time for better performance
-let hasToken = false;
+let storedToken = null;
 if (typeof window !== 'undefined') {
   try {
-    hasToken = !!localStorage.getItem('token');
+    storedToken = localStorage.getItem('token');
   } catch (e) {
     // localStorage might not be available
-    hasToken = false;
+    storedToken = null;
   }
 }
 const initialState = {
   user: null,
-  token: hasToken || null,
+  token: storedToken,
   loading: false, // Don't set loading initially - let checkAuth handle it
   error: null,
 };

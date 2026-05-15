@@ -1,13 +1,18 @@
-const mongoose = require('mongoose');
-const { generateSerialNumber } = require('../utils/autoSerialNumber');
+import mongoose, { Schema, Document, Model } from 'mongoose';
+import { generateSerialNumber } from '../utils/autoSerialNumber';
+import { IStudent } from '../types/student';
 
-const studentSchema = new mongoose.Schema({
+export interface IStudentDocument extends IStudent, Document {
+  calculatePendingFee(): number;
+}
+
+const studentSchema = new Schema<IStudentDocument>({
   srNo: {
     type: String,
     unique: true
   },
   collegeId: {
-    type: mongoose.Schema.Types.ObjectId,
+    type: Schema.Types.ObjectId,
     ref: 'College',
     required: true,
     index: true
@@ -18,7 +23,6 @@ const studentSchema = new mongoose.Schema({
   rollNo: {
     type: String
   },
-  // Class and Section information
   className: {
     type: String,
     trim: true
@@ -27,40 +31,38 @@ const studentSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
-  // QR Code for digital attendance
   qrCode: {
     type: String,
     unique: true,
     sparse: true
   },
-  // Biometric data for attendance
   biometric: {
     faceId: {
       type: String,
       sparse: true,
-      select: false // Don't select by default for security
+      select: false
     },
     fingerprintId: {
       type: String,
       sparse: true,
-      select: false // Don't select by default for security
+      select: false
     },
     faceTemplate: {
-      type: String, // Base64 encoded face template
+      type: String,
       select: false
     },
     fingerprintTemplate: {
-      type: String, // Base64 encoded fingerprint template
+      type: String,
       select: false
     },
     enrolledAt: Date,
     enrolledBy: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: 'User'
     }
   },
   userId: {
-    type: mongoose.Schema.Types.ObjectId,
+    type: Schema.Types.ObjectId,
     ref: 'User',
     required: true
   },
@@ -111,13 +113,12 @@ const studentSchema = new mongoose.Schema({
       required: true
     },
     courseId: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: 'Course'
     },
-    // Support multiple courses per student
     courses: [{
       courseId: {
-        type: mongoose.Schema.Types.ObjectId,
+        type: Schema.Types.ObjectId,
         ref: 'Course',
         required: true
       },
@@ -142,12 +143,11 @@ const studentSchema = new mongoose.Schema({
       default: 'active'
     },
     admittedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User', // Can be Teacher or Accountant
-      required: false
+      type: Schema.Types.ObjectId,
+      ref: 'User'
     },
     admittedByName: {
-      type: String // Store name for quick reference
+      type: String
     }
   },
   feeInfo: {
@@ -163,7 +163,7 @@ const studentSchema = new mongoose.Schema({
     pendingFee: Number,
     remainingFee: Number,
     feeStructureId: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: 'FeeStructure'
     }
   }
@@ -175,37 +175,33 @@ const studentSchema = new mongoose.Schema({
 studentSchema.index({ admissionNo: 1, collegeId: 1 }, { unique: true, sparse: true });
 
 // Generate SR No and Admission No before saving
-studentSchema.pre('save', async function(next) {
+studentSchema.pre('save', async function(this: IStudentDocument, next) {
   try {
     if (!this.srNo) {
       try {
-        this.srNo = await generateSerialNumber('STU');
+        this.srNo = await (generateSerialNumber as any)('STU');
       } catch (srError) {
         console.error('Error generating SR No:', srError);
-        // Use fallback - timestamp based
         this.srNo = `STU-${Date.now().toString().slice(-6)}`;
       }
     }
     if (!this.admissionNo) {
       try {
-        this.admissionNo = await generateSerialNumber('ADM');
+        this.admissionNo = await (generateSerialNumber as any)('ADM');
       } catch (admError) {
         console.error('Error generating Admission No:', admError);
-        // Use fallback - timestamp based
         this.admissionNo = `ADM-${Date.now().toString().slice(-6)}`;
       }
     }
     next();
   } catch (error) {
     console.error('Error in student pre-save hook:', error);
-    // Continue with save even if serial number generation fails
     next();
   }
 });
 
 // Calculate pending fee and remaining fee
-studentSchema.methods.calculatePendingFee = function() {
-  // Ensure feeInfo exists
+studentSchema.methods.calculatePendingFee = function(this: IStudentDocument) {
   if (!this.feeInfo) {
     this.feeInfo = {
       admissionFee: 0,
@@ -224,5 +220,5 @@ studentSchema.methods.calculatePendingFee = function() {
   return this.feeInfo.pendingFee;
 };
 
-module.exports = mongoose.model('Student', studentSchema);
-
+const Student: Model<IStudentDocument> = mongoose.models.Student || mongoose.model<IStudentDocument>('Student', studentSchema);
+export default Student;

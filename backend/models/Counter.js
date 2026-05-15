@@ -15,5 +15,5 @@ const counterSchema = new mongoose.Schema({
   timestamps: true
 });
 
-module.exports = mongoose.model('Counter', counterSchema);
+module.exports = mongoose.models.Counter || mongoose.model('Counter', counterSchema);
 

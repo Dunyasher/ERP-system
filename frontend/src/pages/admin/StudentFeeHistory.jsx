@@ -676,7 +676,7 @@ const StudentFeeHistory = () => {
                   return (
                     <div key={index} className="relative flex items-start gap-4">
                       {/* Timeline dot */}
-                      <div className="relative z-10 flex-shrink-0 w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                      <div className="relative z-10 flex-shrink-0 w-8 h-8 bg-indigo-700 rounded-full flex items-center justify-center">
                         <span className="text-white text-xs font-bold">{index + 1}</span>
                       </div>
                       

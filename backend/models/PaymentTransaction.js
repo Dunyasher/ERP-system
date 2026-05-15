@@ -59,5 +59,5 @@ paymentTransactionSchema.pre('save', async function(next) {
   next();
 });
 
-module.exports = mongoose.model('PaymentTransaction', paymentTransactionSchema);
+module.exports = mongoose.models.PaymentTransaction || mongoose.model('PaymentTransaction', paymentTransactionSchema);
 

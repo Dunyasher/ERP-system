@@ -73,5 +73,5 @@ categorySchema.index({ name: 1, categoryType: 1, instituteType: 1, collegeId: 1 
 // Unique index on slug per college
 categorySchema.index({ slug: 1, collegeId: 1 }, { unique: true, sparse: true });
 
-module.exports = mongoose.model('Category', categorySchema);
+module.exports = mongoose.models.Category || mongoose.model('Category', categorySchema);
 

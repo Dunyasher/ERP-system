@@ -48,24 +48,24 @@ const StudentDashboard = () => {
       title: 'My Courses',
       description: 'View enrolled courses',
       icon: BookOpen,
-      color: 'from-blue-500 to-blue-600',
-      hoverColor: 'hover:from-blue-600 hover:to-blue-700',
+      color: 'bg-blue-600',
+      hoverColor: 'hover:bg-blue-700',
       onClick: () => navigate('/student/courses')
     },
     {
       title: 'My Fees',
       description: 'View fee details and payment history',
       icon: DollarSign,
-      color: 'from-green-500 to-green-600',
-      hoverColor: 'hover:from-green-600 hover:to-green-700',
+      color: 'bg-green-600',
+      hoverColor: 'hover:bg-green-700',
       onClick: () => navigate('/student/fees')
     },
     {
       title: 'My Attendance',
       description: 'View attendance records',
       icon: Calendar,
-      color: 'from-purple-500 to-purple-600',
-      hoverColor: 'hover:from-purple-600 hover:to-purple-700',
+      color: 'bg-purple-600',
+      hoverColor: 'hover:bg-purple-700',
       onClick: () => navigate('/student/attendance')
     }
   ];
@@ -168,7 +168,7 @@ const StudentDashboard = () => {
               <button
                 key={index}
                 onClick={action.onClick}
-                className={`bg-gradient-to-br ${action.color} ${action.hoverColor} p-6 rounded-xl text-white text-left transition-all transform hover:scale-105 shadow-lg`}
+                className={`${action.color} ${action.hoverColor} p-6 rounded-xl text-white text-left transition-all transform hover:scale-105 shadow-lg`}
               >
                 <Icon className="w-8 h-8 mb-3" />
                 <h3 className="text-xl font-bold mb-2">{action.title}</h3>

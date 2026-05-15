@@ -139,45 +139,52 @@ const StudentAttendance = () => {
         </div>
       </div>
 
-      {/* Overall Summary */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+        <div className="card bg-blue-600 text-white border-none shadow-lg">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-blue-100">Total Days</p>
               <p className="text-3xl font-bold mt-2">{totals.totalDays}</p>
             </div>
-            <Calendar className="w-8 h-8 text-blue-200" />
+            <div className="bg-blue-500/30 p-2 rounded-lg">
+              <Calendar className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
+        <div className="card bg-green-600 text-white border-none shadow-lg">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-green-100">Present</p>
               <p className="text-3xl font-bold mt-2">{totals.present}</p>
             </div>
-            <CheckCircle className="w-8 h-8 text-green-200" />
+            <div className="bg-green-500/30 p-2 rounded-lg">
+              <CheckCircle className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-red-500 to-red-600 text-white">
+        <div className="card bg-red-600 text-white border-none shadow-lg">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-red-100">Absent</p>
               <p className="text-3xl font-bold mt-2">{totals.absent}</p>
             </div>
-            <XCircle className="w-8 h-8 text-red-200" />
+            <div className="bg-red-500/30 p-2 rounded-lg">
+              <XCircle className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+        <div className="card bg-purple-600 text-white border-none shadow-lg">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-purple-100">Overall %</p>
               <p className="text-3xl font-bold mt-2">{totals.percentage}%</p>
             </div>
-            <TrendingUp className="w-8 h-8 text-purple-200" />
+            <div className="bg-purple-500/30 p-2 rounded-lg">
+              <TrendingUp className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
       </div>

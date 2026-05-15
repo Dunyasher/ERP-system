@@ -67,12 +67,8 @@ const Layout = () => {
 
   const superAdminMenu = [
     { name: 'Dashboard', path: '/super_admin/dashboard', icon: LayoutDashboard },
-    { name: 'Colleges', path: '/admin/settings', icon: School },
-    { name: 'All Students', path: '/admin/students', icon: Users },
-    { name: 'All Courses', path: '/admin/courses', icon: BookOpen },
-    { name: 'Expenses', path: '/admin/expenses', icon: TrendingDown },
-    { name: 'Reports', path: '/admin/reports', icon: BarChart3 },
-    { name: 'Settings', path: '/admin/settings', icon: Settings },
+    { name: 'Colleges', path: '/admin/settings?tab=system&subtab=institutes', icon: School },
+    { name: 'Settings', path: '/admin/settings?tab=system&subtab=overview', icon: Settings },
   ];
 
   const teacherMenu = [
@@ -151,13 +147,13 @@ const Layout = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="h-screen bg-gray-50 dark:bg-gray-900 flex overflow-hidden">
       {/* Mobile sidebar toggle */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-[#1e3a5f] shadow-md p-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-white">Education ERP</h1>
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 shadow-sm p-4 flex items-center justify-between">
+        <h1 className="text-xl font-semibold text-gray-900">{instituteName}</h1>
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="p-2 hover:bg-blue-800 text-white"
+          className="p-2 rounded-md hover:bg-gray-100 text-gray-700"
         >
           {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
@@ -165,12 +161,25 @@ const Layout = () => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 z-40 h-screen w-72 bg-[#1e3a5f] shadow-xl transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-40 h-full w-72 bg-white border-r border-gray-200 shadow-sm transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 flex-shrink-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="h-full flex flex-col">
-          <nav className="flex-1 overflow-y-auto pt-4">
+          {/* Sidebar Header */}
+          <div className="p-6 border-b border-gray-100">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center shrink-0 border border-gray-100 shadow-sm">
+                <School size={24} className="text-gray-700" />
+              </div>
+              <div className="overflow-hidden">
+                <h1 className="text-lg font-semibold text-gray-900 leading-tight truncate">{instituteName}</h1>
+                <p className="text-sm text-gray-500 font-medium mt-0.5">{roleLabel}</p>
+              </div>
+            </div>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto pt-2">
             <ul className="py-2">
               {menu.map((item) => {
                 const Icon = item.icon;
@@ -183,20 +192,20 @@ const Layout = () => {
                 const isHighlighted = isActive || hasActiveSubmenu;
 
                 return (
-                  <li key={item.path} className="border-b border-blue-800/40 last:border-b-0">
+                  <li key={`${item.name}-${item.path}`} className="border-b border-gray-100 last:border-b-0">
                     {item.hasSubmenu ? (
                       <>
                         <button
                           onClick={() => toggleSubmenu(item.name)}
                           className={`w-full flex items-center justify-between px-5 py-3.5 transition-colors ${
                             isHighlighted
-                              ? 'bg-blue-600/80 text-white'
-                              : 'text-white hover:bg-blue-800/50'
+                              ? 'bg-gray-100 text-gray-900'
+                              : 'text-gray-700 hover:bg-gray-50'
                           }`}
                         >
                           <div className="flex items-center gap-3">
-                            <Icon size={20} className="flex-shrink-0 text-white" />
-                            <span className="font-medium text-sm text-white">{item.name}</span>
+                            <Icon size={20} className="flex-shrink-0 text-gray-700" />
+                            <span className="font-medium text-sm text-gray-800">{item.name}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             {item.badge && (
@@ -204,11 +213,11 @@ const Layout = () => {
                                 {item.badge}
                               </span>
                             )}
-                            <ChevronRight size={18} className="flex-shrink-0 text-white" />
+                            <ChevronRight size={18} className="flex-shrink-0 text-gray-500" />
                           </div>
                         </button>
                         {isSubmenuOpen && submenuItems.length > 0 && (
-                          <ul className="bg-blue-900/50 py-1">
+                          <ul className="bg-gray-50 py-1">
                             {submenuItems.map((subItem) => {
                               const SubIcon = subItem.icon;
                               const isSubActive = location.pathname === subItem.path || location.pathname.startsWith(subItem.path + '/');
@@ -219,8 +228,8 @@ const Layout = () => {
                                     onClick={() => setSidebarOpen(false)}
                                     className={`flex items-center gap-3 px-5 py-2.5 pl-12 transition-colors ${
                                       isSubActive
-                                        ? 'text-white bg-blue-700/50'
-                                        : 'text-blue-100 hover:bg-blue-800/50 hover:text-white'
+                                        ? 'text-gray-900 bg-gray-200'
+                                        : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
                                     }`}
                                   >
                                     <SubIcon size={14} className="flex-shrink-0" />
@@ -238,13 +247,13 @@ const Layout = () => {
                         onClick={() => setSidebarOpen(false)}
                         className={`flex items-center justify-between px-5 py-3.5 transition-colors ${
                           isActive
-                            ? 'bg-blue-600/80 text-white'
-                            : 'text-white hover:bg-blue-800/50'
+                            ? 'bg-gray-100 text-gray-900'
+                            : 'text-gray-700 hover:bg-gray-50'
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <Icon size={20} className="flex-shrink-0 text-white" />
-                          <span className="font-medium text-sm text-white">{item.name}</span>
+                          <Icon size={20} className="flex-shrink-0 text-gray-700" />
+                          <span className="font-medium text-sm text-gray-800">{item.name}</span>
                         </div>
                         {item.badge && (
                           <span className="bg-red-500 text-white text-xs font-bold rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center flex-shrink-0">
@@ -257,12 +266,12 @@ const Layout = () => {
                 );
               })}
               {/* Logout at bottom */}
-              <li className="border-t border-blue-800/60 mt-2 pt-2">
+              <li className="border-t border-gray-200 mt-2 pt-2">
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-3 px-5 py-3.5 text-white hover:bg-blue-800/50 transition-colors"
+                  className="w-full flex items-center gap-3 px-5 py-3.5 text-gray-700 hover:bg-gray-50 transition-colors"
                 >
-                  <LogOut size={20} className="flex-shrink-0 text-white" />
+                  <LogOut size={20} className="flex-shrink-0 text-gray-700" />
                   <span className="font-medium text-sm">Logout</span>
                 </button>
               </li>
@@ -272,48 +281,26 @@ const Layout = () => {
       </aside>
 
       {/* Main content area (top header + content) */}
-      <div className="lg:ml-72 flex flex-col min-h-screen pt-14 lg:pt-0">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Top header bar - desktop */}
-        <header className="hidden lg:flex items-center justify-between px-6 py-4 bg-[#1e3a5f] rounded-b-xl shadow-md flex-shrink-0">
+        <header className="hidden lg:flex items-center justify-end px-6 py-4 bg-white border-b border-gray-200 shadow-sm flex-shrink-0">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-              <School size={28} className="text-white" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-white leading-tight">{instituteName}</h1>
-              <p className="text-sm text-blue-100">{roleLabel}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-white">
-              <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center shrink-0">
-                <UserCircle size={20} className="text-white" />
-              </div>
-              <span className="font-medium">Welcome, {user?.role === 'admin' || user?.role === 'super_admin' ? 'Admin' : user?.profile?.firstName || user?.role}</span>
-              <ChevronDown size={16} className="opacity-80" />
-            </div>
+
             <Link
               to="/admin/settings"
-              className="relative p-2 text-white hover:bg-white/10 rounded-lg transition-colors"
+              className="relative p-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
               title="Notifications"
             >
-              <Bell size={22} className="text-white" />
+              <Bell size={22} className="text-gray-700" />
               {unreadCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-xs font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
             </Link>
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
-            >
-              Logout
-              <ChevronDown size={14} className="opacity-80" />
-            </button>
           </div>
         </header>
-        <main className="flex-1 p-2 xs:p-3 sm:p-4 md:p-6 pt-4 lg:pt-6">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 pt-20 lg:pt-6">
           <Outlet />
         </main>
       </div>

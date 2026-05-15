@@ -97,53 +97,63 @@ const SuperAdminDashboard = () => {
 
       {/* Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-        <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+        <div className="card bg-blue-600 text-white border-none shadow-blue-200 dark:shadow-none">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-blue-100">Total Colleges</p>
               <p className="text-3xl font-bold mt-2">{overview?.totalColleges || 0}</p>
             </div>
-            <Building2 className="w-8 h-8 text-blue-200" />
+            <div className="bg-blue-500/30 p-2 rounded-lg">
+              <Building2 className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
+        <div className="card bg-green-600 text-white border-none shadow-green-200 dark:shadow-none">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-green-100">Active Colleges</p>
               <p className="text-3xl font-bold mt-2">{overview?.activeColleges || 0}</p>
             </div>
-            <CheckCircle className="w-8 h-8 text-green-200" />
+            <div className="bg-green-500/30 p-2 rounded-lg">
+              <CheckCircle className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+        <div className="card bg-purple-600 text-white border-none shadow-purple-200 dark:shadow-none">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-purple-100">Total Admins</p>
               <p className="text-3xl font-bold mt-2">{admins?.total || 0}</p>
             </div>
-            <Users className="w-8 h-8 text-purple-200" />
+            <div className="bg-purple-500/30 p-2 rounded-lg">
+              <Users className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+        <div className="card bg-orange-600 text-white border-none shadow-orange-200 dark:shadow-none">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-orange-100">Monthly Revenue</p>
               <p className="text-3xl font-bold mt-2">{formatCurrency(revenue?.thisMonth || 0)}</p>
             </div>
-            <DollarSign className="w-8 h-8 text-orange-200" />
+            <div className="bg-orange-500/30 p-2 rounded-lg">
+              <DollarSign className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-indigo-500 to-indigo-600 text-white">
+        <div className="card bg-indigo-600 text-white border-none shadow-indigo-200 dark:shadow-none">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-indigo-100">Total Users</p>
               <p className="text-3xl font-bold mt-2">{systemStats?.totalStudents || 0}</p>
             </div>
-            <Activity className="w-8 h-8 text-indigo-200" />
+            <div className="bg-indigo-500/30 p-2 rounded-lg">
+              <Activity className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
       </div>
@@ -202,7 +212,7 @@ const SuperAdminDashboard = () => {
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <button
-          onClick={() => navigate('/admin/settings')}
+          onClick={() => navigate('/admin/settings?tab=system&subtab=institutes')}
           className="card hover:shadow-lg transition-shadow cursor-pointer text-left"
         >
           <div className="flex items-center gap-3">
@@ -215,7 +225,7 @@ const SuperAdminDashboard = () => {
         </button>
 
         <button
-          onClick={() => navigate('/admin/settings')}
+          onClick={() => navigate('/admin/settings?tab=system&subtab=college-admins')}
           className="card hover:shadow-lg transition-shadow cursor-pointer text-left"
         >
           <div className="flex items-center gap-3">
@@ -228,7 +238,7 @@ const SuperAdminDashboard = () => {
         </button>
 
         <button
-          onClick={() => navigate('/admin/settings')}
+          onClick={() => navigate('/admin/settings?tab=system&subtab=institutes')}
           className="card hover:shadow-lg transition-shadow cursor-pointer text-left"
         >
           <div className="flex items-center gap-3">

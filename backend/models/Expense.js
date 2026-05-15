@@ -85,5 +85,5 @@ expenseSchema.index({ category: 1 });
 expenseSchema.index({ department: 1 });
 expenseSchema.index({ teacherId: 1, category: 1, date: 1 });
 
-module.exports = mongoose.model('Expense', expenseSchema);
+module.exports = mongoose.models.Expense || mongoose.model('Expense', expenseSchema);
 

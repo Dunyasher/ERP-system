@@ -65,5 +65,5 @@ instituteTypeSchema.pre('save', async function(next) {
 // Index for efficient queries
 instituteTypeSchema.index({ isActive: 1, order: 1 });
 
-module.exports = mongoose.model('InstituteType', instituteTypeSchema);
+module.exports = mongoose.models.InstituteType || mongoose.model('InstituteType', instituteTypeSchema);
 

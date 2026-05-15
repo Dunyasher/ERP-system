@@ -49,5 +49,5 @@ staffCategorySchema.index({ name: 1, instituteType: 1 }, {
   partialFilterExpression: { isActive: true }
 });
 
-module.exports = mongoose.model('StaffCategory', staffCategorySchema);
+module.exports = mongoose.models.StaffCategory || mongoose.model('StaffCategory', staffCategorySchema);
 

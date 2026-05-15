@@ -113,16 +113,16 @@ const AccountantDashboard = () => {
       title: 'Manage Students',
       description: 'Record student data and track admissions',
       icon: Users,
-      color: 'from-blue-500 to-blue-600',
-      hoverColor: 'hover:from-blue-600 hover:to-blue-700',
+      color: 'bg-blue-600',
+      hoverColor: 'hover:bg-blue-700',
       onClick: () => navigate('/accountant/students')
     },
     {
       title: 'Fee Reports',
       description: 'View complete fee history and reports',
       icon: FileText,
-      color: 'from-purple-500 to-purple-600',
-      hoverColor: 'hover:from-purple-600 hover:to-purple-700',
+      color: 'bg-purple-600',
+      hoverColor: 'hover:bg-purple-700',
       onClick: () => navigate('/accountant/reports')
     }
   ];
@@ -227,7 +227,7 @@ const AccountantDashboard = () => {
             >
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="icon-container bg-gradient-to-br from-primary-500 to-purple-600">
+                  <div className="icon-container bg-indigo-600">
                     <BookOpen className="w-6 h-6 text-white" />
                   </div>
                   <div>
@@ -243,7 +243,7 @@ const AccountantDashboard = () => {
               </div>
 
               {/* Teacher and Time Info */}
-              <div className="mb-4 p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 rounded-lg border border-indigo-200 dark:border-indigo-800">
+              <div className="mb-4 p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg border border-indigo-200 dark:border-indigo-800">
                 <div className="space-y-2">
                   {/* Teacher */}
                   <div className="flex items-center gap-2">

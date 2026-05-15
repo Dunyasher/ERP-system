@@ -92,5 +92,5 @@ auditLogSchema.index({ targetType: 1, targetId: 1 });
 auditLogSchema.index({ requiresApproval: 1, isApproved: 1 });
 auditLogSchema.index({ createdAt: -1 });
 
-module.exports = mongoose.model('AuditLog', auditLogSchema);
+module.exports = mongoose.models.AuditLog || mongoose.model('AuditLog', auditLogSchema);
 

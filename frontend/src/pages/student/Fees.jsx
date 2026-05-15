@@ -110,51 +110,58 @@ const StudentFees = () => {
         </p>
       </div>
 
-      {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+        <div className="card bg-blue-600 text-white border-none shadow-lg">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-blue-100">Total Fee</p>
               <p className="text-3xl font-bold mt-2">{formatCurrency(summary.totalFeeAmount)}</p>
             </div>
-            <DollarSign className="w-8 h-8 text-blue-200" />
+            <div className="bg-blue-500/30 p-2 rounded-lg">
+              <DollarSign className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
+        <div className="card bg-green-600 text-white border-none shadow-lg">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-green-100">Total Paid</p>
               <p className="text-3xl font-bold mt-2">{formatCurrency(summary.totalPaidAmount)}</p>
             </div>
-            <CheckCircle className="w-8 h-8 text-green-200" />
+            <div className="bg-green-500/30 p-2 rounded-lg">
+              <CheckCircle className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className={`card bg-gradient-to-br ${summary.totalPendingAmount > 0 ? 'from-red-500 to-red-600' : 'from-gray-500 to-gray-600'} text-white`}>
+        <div className={`card ${summary.totalPendingAmount > 0 ? 'bg-red-600' : 'bg-gray-600'} text-white border-none shadow-lg`}>
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-white/80">Total Due</p>
               <p className="text-3xl font-bold mt-2">{formatCurrency(summary.totalPendingAmount)}</p>
             </div>
-            <XCircle className="w-8 h-8 text-white/80" />
+            <div className="bg-white/20 p-2 rounded-lg">
+              <XCircle className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
 
-        <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+        <div className="card bg-purple-600 text-white border-none shadow-lg">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-purple-100">Payment %</p>
               <p className="text-3xl font-bold mt-2">{summary.paymentPercentage}%</p>
             </div>
-            <TrendingUp className="w-8 h-8 text-purple-200" />
+            <div className="bg-purple-500/30 p-2 rounded-lg">
+              <TrendingUp className="w-8 h-8 text-white" />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Payment Confirmation */}
-      <div className="card bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 border-2 border-green-200 dark:border-green-800">
+      <div className="card bg-blue-50 dark:bg-blue-900/10 border-2 border-blue-200 dark:border-blue-800">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">

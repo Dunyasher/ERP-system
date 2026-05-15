@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -31,7 +32,10 @@ import {
   KeyRound,
   Building2,
   XCircle,
-  Upload
+  Upload,
+  Plus,
+  CreditCard,
+  History
 } from 'lucide-react';
 import { useAuth } from '../../store/hooks';
 
@@ -130,18 +134,67 @@ const loadSystemSettings = () => {
     dateFormat: 'MM/DD/YYYY',
     sessionTimeout: 30,
     allowFileUploads: true,
-    enableGoogleIntegration: true
+    enableGoogleIntegration: true,
+    logo: '',
+    wallpaper: ''
   };
 };
 
 const Settings = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('general');
-  const [systemSubTab, setSystemSubTab] = useState('profile');
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const initialTab = queryParams.get('tab') || 'general';
+  const initialSubTab = queryParams.get('subtab') || 'profile';
+
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [systemSubTab, setSystemSubTab] = useState(initialSubTab);
+
+  // Sync state with URL params
+  useEffect(() => {
+    const tab = queryParams.get('tab');
+    const subtab = queryParams.get('subtab');
+    if (tab) setActiveTab(tab);
+    if (subtab) setSystemSubTab(subtab);
+  }, [location.search]);
   const [generalSettings, setGeneralSettings] = useState(loadGeneralSettings);
   const [academicSettings, setAcademicSettings] = useState(loadAcademicSettings);
   const [systemSettings, setSystemSettings] = useState(loadSystemSettings);
+  
+  const logoInputRef = useRef(null);
+  const wallpaperInputRef = useRef(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleFileUpload = async (event, type) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      setIsUploading(true);
+      const res = await api.post('/upload', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      
+      const fileUrl = res.data.url;
+      setSystemSettings(prev => ({
+        ...prev,
+        [type]: fileUrl
+      }));
+      toast.success(`${type === 'logo' ? 'Logo' : 'Wallpaper'} uploaded successfully`);
+    } catch (error) {
+      console.error('Upload Error:', error);
+      toast.error(`Failed to upload ${type}`);
+    } finally {
+      setIsUploading(false);
+      event.target.value = '';
+    }
+  };
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -166,6 +219,31 @@ const Settings = () => {
     lastName: '',
     phone: '',
     collegeId: ''
+  });
+
+  const [createInstituteForm, setCreateInstituteForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    instituteType: 'school',
+    phone: '',
+    subscription: {
+      plan: 'free',
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: '',
+      isActive: true
+    },
+    adminEmail: '',
+    adminPassword: ''
+  });
+
+  const [showCreateInstituteModal, setShowCreateInstituteModal] = useState(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [selectedInstitute, setSelectedInstitute] = useState(null);
+  const [subscriptionForm, setSubscriptionForm] = useState({
+    plan: 'free',
+    endDate: '',
+    isActive: true
   });
 
   // Profile form state
@@ -216,10 +294,30 @@ const Settings = () => {
   const { data: allAdminsData, refetch: refetchAdmins } = useQuery({
     queryKey: ['allCollegeAdmins'],
     queryFn: async () => {
-      const response = await api.get('/colleges/all-admins');
+      const response = await api.get('/super-admin/admins');
       return response.data;
     },
-    enabled: user?.role === 'super_admin' && activeTab === 'system' && systemSubTab === 'college-admins'
+    enabled: user?.role === 'super_admin' && activeTab === 'system' && (systemSubTab === 'college-admins' || systemSubTab === 'institutes')
+  });
+
+  // Fetch all institutes (Super Admin only)
+  const { data: institutesData, refetch: refetchInstitutes } = useQuery({
+    queryKey: ['allInstitutes'],
+    queryFn: async () => {
+      const response = await api.get('/super-admin/institutes');
+      return response.data;
+    },
+    enabled: user?.role === 'super_admin' && activeTab === 'system' && systemSubTab === 'institutes'
+  });
+
+  // Fetch subscription payments (Super Admin only)
+  const { data: paymentsData, refetch: refetchPayments } = useQuery({
+    queryKey: ['subscriptionPayments'],
+    queryFn: async () => {
+      const response = await api.get('/super-admin/payments');
+      return response.data;
+    },
+    enabled: user?.role === 'super_admin' && activeTab === 'system' && systemSubTab === 'payments'
   });
 
   // Reset admin password mutation
@@ -238,17 +336,8 @@ const Settings = () => {
 
   // Create new admin mutation
   const createAdminMutation = useMutation({
-    mutationFn: async (formData) => {
-      const { email, password, firstName, lastName, phone, collegeId } = formData;
-      return api.post(`/colleges/${collegeId}/assign-admin`, {
-        email,
-        password,
-        profile: {
-          firstName,
-          lastName,
-          phone
-        }
-      });
+    mutationFn: async (data) => {
+      return api.post(`/colleges/${data.collegeId}/assign-admin`, data);
     },
     onSuccess: () => {
       refetchAdmins();
@@ -265,6 +354,62 @@ const Settings = () => {
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || 'Failed to create admin');
+    }
+  });
+
+  const createInstituteMutation = useMutation({
+    mutationFn: async (data) => {
+      return api.post('/super-admin/institutes', data);
+    },
+    onSuccess: () => {
+      refetchInstitutes();
+      setShowCreateInstituteModal(false);
+      setCreateInstituteForm({
+        name: '',
+        email: '',
+        password: '',
+        instituteType: 'school',
+        phone: '',
+        subscription: {
+          plan: 'free',
+          startDate: new Date().toISOString().split('T')[0],
+          endDate: '',
+          isActive: true
+        },
+        adminEmail: '',
+        adminPassword: ''
+      });
+      toast.success('Institute and Admin created successfully');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to create institute');
+    }
+  });
+
+  const updateSubscriptionMutation = useMutation({
+    mutationFn: async ({ instituteId, data }) => {
+      return api.put(`/super-admin/institutes/${instituteId}/subscription`, data);
+    },
+    onSuccess: () => {
+      refetchInstitutes();
+      setShowSubscriptionModal(false);
+      toast.success('Subscription updated successfully');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to update subscription');
+    }
+  });
+
+  const toggleInstituteStatusMutation = useMutation({
+    mutationFn: async ({ instituteId, isActive }) => {
+      return api.put(`/super-admin/institutes/${instituteId}/status`, { isActive });
+    },
+    onSuccess: () => {
+      refetchInstitutes();
+      toast.success('Status updated successfully');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to update status');
     }
   });
 
@@ -288,7 +433,7 @@ const Settings = () => {
       const response = await api.get('/super-admin/institutes');
       return response.data;
     },
-    enabled: user?.role === 'super_admin' && showCreateAdminModal
+    enabled: user?.role === 'super_admin' && (showCreateAdminModal || systemSubTab === 'institutes')
   });
 
   // Filter users based on search query
@@ -871,7 +1016,11 @@ const Settings = () => {
                   { id: 'profile', name: 'My Profile', icon: User },
                   { id: 'password', name: 'Change Password', icon: Lock },
                   { id: 'users', name: 'User Management', icon: Users },
-                  ...(user?.role === 'super_admin' ? [{ id: 'college-admins', name: 'College Admins', icon: Shield }] : []),
+                  ...(user?.role === 'super_admin' ? [
+                    { id: 'institutes', name: 'Institute Management', icon: Building2 },
+                    { id: 'college-admins', name: 'College Admins', icon: Shield },
+                    { id: 'payments', name: 'Subscription History', icon: History }
+                  ] : []),
                   { id: 'overview', name: 'System Settings', icon: BarChart3 }
                 ].map((t) => {
                   const Icon = t.icon;
@@ -900,7 +1049,7 @@ const Settings = () => {
 
               {/* Admin Details Section (Read-Only) */}
               {currentUser && user?.role === 'admin' && (
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border-2 border-blue-200 dark:border-blue-800 rounded-lg p-6">
+                <div className="bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-200 dark:border-blue-800 rounded-lg p-6">
                   <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
                     <Shield className="w-5 h-5 text-blue-600" />
                     Admin Account Details
@@ -1056,7 +1205,7 @@ const Settings = () => {
                     <button
                       type="submit"
                       disabled={updateProfileMutation.isLoading}
-                      className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-50 flex items-center gap-2 font-semibold"
+                      className="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all disabled:opacity-50 flex items-center gap-2 font-semibold"
                     >
                       <Save className="w-5 h-5" />
                       {updateProfileMutation.isLoading ? 'Saving...' : 'Save Changes'}
@@ -1135,7 +1284,7 @@ const Settings = () => {
                   <button
                     type="submit"
                     disabled={changePasswordMutation.isLoading}
-                    className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-50 flex items-center gap-2 font-semibold"
+                    className="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all disabled:opacity-50 flex items-center gap-2 font-semibold"
                   >
                     <Lock className="w-5 h-5" />
                     {changePasswordMutation.isLoading ? 'Changing...' : 'Change Password'}
@@ -1367,7 +1516,7 @@ const Settings = () => {
                       <button
                         type="submit"
                         disabled={changeUserPasswordMutation.isLoading}
-                        className="px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 font-semibold"
+                        className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 font-semibold"
                       >
                         <Lock className="w-4 h-4" />
                         {changeUserPasswordMutation.isLoading ? 'Updating...' : 'Update Password'}
@@ -1379,6 +1528,373 @@ const Settings = () => {
             </div>
           )}
 
+          {systemSubTab === 'institutes' && user?.role === 'super_admin' && (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center flex-wrap gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <Building2 className="w-6 h-6" />
+                    Institute Management
+                  </h2>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    Manage all schools, colleges and academies in the system
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowCreateInstituteModal(true)}
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all flex items-center gap-2 font-semibold shadow-lg"
+                >
+                  <Plus className="w-5 h-5" />
+                  Add New School
+                </button>
+              </div>
+
+              {institutesData && (
+                <>
+                  {/* Summary Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Schools</p>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{institutesData.total}</p>
+                    </div>
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Active Schools</p>
+                      <p className="text-2xl font-bold text-green-600 mt-1">
+                        {institutesData.institutes.filter(i => i.isActive && i.subscription.isActive).length}
+                      </p>
+                    </div>
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Admins</p>
+                      <p className="text-2xl font-bold text-indigo-600 mt-1">{allAdminsData?.total || 0}</p>
+                    </div>
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Expired</p>
+                      <p className="text-2xl font-bold text-red-600 mt-1">
+                        {institutesData.institutes.filter(i => i.subscription.status === 'expired').length}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Institutes Table */}
+                  <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left">
+                        <thead className="bg-gray-50 dark:bg-gray-700/50">
+                          <tr>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Institute Details</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Admin Info</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Subscription</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                          {institutesData.institutes.map((inst) => (
+                            <tr key={inst.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
+                              <td className="px-4 py-4">
+                                <div className="font-bold text-gray-900 dark:text-white">{inst.name}</div>
+                                <div className="text-xs text-gray-500 mt-1 capitalize">{inst.instituteType.replace('_', ' ')}</div>
+                                <div className="text-xs text-gray-400">{inst.email}</div>
+                              </td>
+                              <td className="px-4 py-4">
+                                {inst.admin ? (
+                                  <div className="space-y-1">
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white flex items-center gap-1">
+                                      <User className="w-3 h-3" />
+                                      {inst.admin.name}
+                                    </div>
+                                    <div className="text-xs text-gray-500 flex items-center gap-1">
+                                      <Mail className="w-3 h-3" />
+                                      {inst.admin.email}
+                                    </div>
+                                    <div className="text-xs text-gray-500 flex items-center gap-1">
+                                      <Phone className="w-3 h-3" />
+                                      {inst.admin.phone}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-yellow-600 bg-yellow-100 px-2 py-1 rounded">No Admin Assigned</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="flex flex-col gap-1">
+                                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full w-fit ${
+                                    inst.subscription.plan === 'enterprise' ? 'bg-purple-100 text-purple-700' :
+                                    inst.subscription.plan === 'premium' ? 'bg-blue-100 text-blue-700' :
+                                    inst.subscription.plan === 'basic' ? 'bg-green-100 text-green-700' :
+                                    'bg-gray-100 text-gray-700'
+                                  }`}>
+                                    {inst.subscription.plan}
+                                  </span>
+                                  <div className="text-[10px] text-gray-500">
+                                    Ends: {inst.subscription.endDate ? new Date(inst.subscription.endDate).toLocaleDateString() : 'Never'}
+                                  </div>
+                                  <span className={`text-[10px] w-fit px-1.5 rounded ${
+                                    inst.subscription.status === 'active' ? 'text-green-600 bg-green-50' :
+                                    inst.subscription.status === 'expiring' ? 'text-orange-600 bg-orange-50' :
+                                    'text-red-600 bg-red-50'
+                                  }`}>
+                                    {inst.subscription.status}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-4">
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                  inst.isActive 
+                                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' 
+                                    : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                                }`}>
+                                  {inst.isActive ? 'Active' : 'Blocked'}
+                                </span>
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={() => {
+                                      setSelectedInstitute(inst);
+                                      setSubscriptionForm({
+                                        plan: inst.subscription.plan,
+                                        endDate: inst.subscription.endDate ? inst.subscription.endDate.split('T')[0] : '',
+                                        isActive: inst.subscription.isActive
+                                      });
+                                      setShowSubscriptionModal(true);
+                                    }}
+                                    className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    title="Manage Subscription"
+                                  >
+                                    <CreditCard className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      if (window.confirm(`Are you sure you want to ${inst.isActive ? 'block' : 'unblock'} this institute?`)) {
+                                        toggleInstituteStatusMutation.mutate({ instituteId: inst.id, isActive: !inst.isActive });
+                                      }
+                                    }}
+                                    className={`p-1.5 rounded-lg transition-colors ${
+                                      inst.isActive ? 'text-red-600 hover:bg-red-50' : 'text-green-600 hover:bg-green-50'
+                                    }`}
+                                    title={inst.isActive ? 'Block Institute' : 'Unblock Institute'}
+                                  >
+                                    {inst.isActive ? <XCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Create Institute Modal */}
+          {showCreateInstituteModal && (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+              <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+                <div className="p-6">
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                      <Plus className="w-6 h-6 text-indigo-600" />
+                      Register New Institute
+                    </h2>
+                    <button onClick={() => setShowCreateInstituteModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
+                      <X className="w-6 h-6" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={(e) => { e.preventDefault(); createInstituteMutation.mutate(createInstituteForm); }} className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Institute Basic Info */}
+                      <div className="col-span-2">
+                        <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-3">Institute Details</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Institute Name*</label>
+                            <input
+                              type="text"
+                              required
+                              value={createInstituteForm.name}
+                              onChange={(e) => setCreateInstituteForm({...createInstituteForm, name: e.target.value})}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                              placeholder="e.g. Springfield Academy"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Institute Type*</label>
+                            <select
+                              value={createInstituteForm.instituteType}
+                              onChange={(e) => setCreateInstituteForm({...createInstituteForm, instituteType: e.target.value})}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                            >
+                              <option value="school">School</option>
+                              <option value="college">College</option>
+                              <option value="academy">Academy</option>
+                              <option value="short_course">Short Course Institute</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email*</label>
+                            <input
+                              type="email"
+                              required
+                              value={createInstituteForm.email}
+                              onChange={(e) => setCreateInstituteForm({...createInstituteForm, email: e.target.value})}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone Number</label>
+                            <input
+                              type="tel"
+                              value={createInstituteForm.phone}
+                              onChange={(e) => setCreateInstituteForm({...createInstituteForm, phone: e.target.value})}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Subscription Info */}
+                      <div className="col-span-2">
+                        <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-3">Subscription Plan</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Plan*</label>
+                            <select
+                              value={createInstituteForm.subscription.plan}
+                              onChange={(e) => setCreateInstituteForm({...createInstituteForm, subscription: {...createInstituteForm.subscription, plan: e.target.value}})}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                            >
+                              <option value="free">Free Trial</option>
+                              <option value="basic">Basic Plan</option>
+                              <option value="premium">Premium Plan</option>
+                              <option value="enterprise">Enterprise Plan</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End Date</label>
+                            <input
+                              type="date"
+                              value={createInstituteForm.subscription.endDate}
+                              onChange={(e) => setCreateInstituteForm({...createInstituteForm, subscription: {...createInstituteForm.subscription, endDate: e.target.value}})}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Admin Credentials */}
+                      <div className="col-span-2">
+                        <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-3">Primary Admin Account</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Admin Email*</label>
+                            <input
+                              type="email"
+                              required
+                              value={createInstituteForm.adminEmail}
+                              onChange={(e) => setCreateInstituteForm({...createInstituteForm, adminEmail: e.target.value})}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                              placeholder="admin@school.com"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Admin Password*</label>
+                            <input
+                              type="password"
+                              required
+                              minLength={6}
+                              value={createInstituteForm.adminPassword}
+                              onChange={(e) => setCreateInstituteForm({...createInstituteForm, adminPassword: e.target.value})}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateInstituteModal(false)}
+                        className="px-6 py-2.5 text-gray-700 dark:text-gray-300 font-semibold hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={createInstituteMutation.isLoading}
+                        className="px-8 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg shadow-indigo-200 disabled:opacity-50"
+                      >
+                        {createInstituteMutation.isLoading ? 'Registering...' : 'Register Institute'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Manage Subscription Modal */}
+          {showSubscriptionModal && selectedInstitute && (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+              <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full shadow-2xl">
+                <div className="p-6">
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Manage Subscription</h2>
+                  <p className="text-sm text-gray-500 mb-6">Updating subscription for <span className="font-bold text-gray-900 dark:text-white">{selectedInstitute.name}</span></p>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Plan</label>
+                      <select
+                        value={subscriptionForm.plan}
+                        onChange={(e) => setSubscriptionForm({...subscriptionForm, plan: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                      >
+                        <option value="free">Free Trial</option>
+                        <option value="basic">Basic Plan</option>
+                        <option value="premium">Premium Plan</option>
+                        <option value="enterprise">Enterprise Plan</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Expiry Date</label>
+                      <input
+                        type="date"
+                        value={subscriptionForm.endDate}
+                        onChange={(e) => setSubscriptionForm({...subscriptionForm, endDate: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700 dark:text-white"
+                      />
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        id="isSubActive"
+                        checked={subscriptionForm.isActive}
+                        onChange={(e) => setSubscriptionForm({...subscriptionForm, isActive: e.target.checked})}
+                        className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <label htmlFor="isSubActive" className="text-sm font-medium text-gray-700 dark:text-gray-300">Subscription is Active</label>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-3 mt-8">
+                    <button onClick={() => setShowSubscriptionModal(false)} className="px-4 py-2 text-gray-500 font-semibold">Cancel</button>
+                    <button
+                      onClick={() => updateSubscriptionMutation.mutate({ instituteId: selectedInstitute.id, data: subscriptionForm })}
+                      disabled={updateSubscriptionMutation.isLoading}
+                      className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
+                    >
+                      {updateSubscriptionMutation.isLoading ? 'Saving...' : 'Save Changes'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
           {systemSubTab === 'college-admins' && user?.role === 'super_admin' && (
             <div className="space-y-6">
               <div className="flex justify-between items-center flex-wrap gap-4">
@@ -1393,7 +1909,7 @@ const Settings = () => {
                 </div>
                 <button
                   onClick={() => setShowCreateAdminModal(true)}
-                  className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all flex items-center gap-2 font-semibold"
+                  className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all flex items-center gap-2 font-semibold shadow-lg"
                 >
                   <Users className="w-5 h-5" />
                   Create New Admin
@@ -1404,113 +1920,128 @@ const Settings = () => {
                 <>
                   {/* Summary Cards */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm bg-gradient-to-br from-blue-500/10 to-indigo-500/10">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-sm font-medium text-blue-100">Total Admins</p>
-                          <p className="text-3xl font-bold mt-2">{allAdminsData.summary.totalAdmins}</p>
+                          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Admins</p>
+                          <p className="text-3xl font-bold text-gray-900 dark:text-white mt-2">{allAdminsData.summary.totalAdmins}</p>
                         </div>
-                        <Users className="w-8 h-8 text-blue-200" />
+                        <Users className="w-8 h-8 text-blue-500 opacity-50" />
                       </div>
                     </div>
 
-                    <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm bg-gradient-to-br from-green-500/10 to-emerald-500/10">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-sm font-medium text-green-100">Active Admins</p>
-                          <p className="text-3xl font-bold mt-2">{allAdminsData.summary.activeAdmins}</p>
+                          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Active Admins</p>
+                          <p className="text-3xl font-bold text-green-600 mt-2">{allAdminsData.summary.activeAdmins}</p>
                         </div>
-                        <CheckCircle className="w-8 h-8 text-green-200" />
+                        <CheckCircle className="w-8 h-8 text-green-500 opacity-50" />
                       </div>
                     </div>
 
-                    <div className="card bg-gradient-to-br from-gray-500 to-gray-600 text-white">
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm bg-gradient-to-br from-red-500/10 to-pink-500/10">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-sm font-medium text-gray-100">Inactive Admins</p>
-                          <p className="text-3xl font-bold mt-2">{allAdminsData.summary.inactiveAdmins}</p>
+                          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Blocked Admins</p>
+                          <p className="text-3xl font-bold text-red-600 mt-2">{allAdminsData.summary.inactiveAdmins}</p>
                         </div>
-                        <XCircle className="w-8 h-8 text-gray-200" />
+                        <XCircle className="w-8 h-8 text-red-500 opacity-50" />
                       </div>
                     </div>
                   </div>
 
                   {/* Admins Table */}
-                  <div className="card">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                      All College Admins
-                    </h3>
+                  <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
                     <div className="overflow-x-auto">
-                      <table className="w-full">
-                        <thead>
+                      <table className="w-full text-left">
+                        <thead className="bg-gray-50 dark:bg-gray-700/50">
                           <tr className="border-b border-gray-200 dark:border-gray-700">
-                            <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white">Name</th>
-                            <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white">Email</th>
-                            <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white">Phone</th>
-                            <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white">College</th>
-                            <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white">Password</th>
-                            <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white">Status</th>
-                            <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white">Actions</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Phone</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">College</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Password</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
                           </tr>
                         </thead>
-                        <tbody>
-                          {allAdminsData.admins.map((admin, index) => (
-                            <tr
-                              key={admin.id}
-                              className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50"
-                            >
-                              <td className="py-3 px-4">
+                        <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                          {allAdminsData.admins.map((admin) => (
+                            <tr key={admin.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
+                              <td className="px-4 py-4">
                                 <div className="font-medium text-gray-900 dark:text-white">
                                   {admin.name}
                                 </div>
                               </td>
-                              <td className="py-3 px-4">
-                                <div className="text-gray-700 dark:text-gray-300">{admin.email}</div>
+                              <td className="px-4 py-4 text-gray-700 dark:text-gray-300">
+                                {admin.email}
                               </td>
-                              <td className="py-3 px-4">
-                                <div className="text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                                  <Phone className="w-4 h-4" />
+                              <td className="px-4 py-4 text-gray-700 dark:text-gray-300">
+                                <div className="flex items-center gap-2">
+                                  <Phone className="w-4 h-4 text-gray-400" />
                                   {admin.phone}
                                 </div>
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="px-4 py-4">
                                 <div>
                                   <div className="font-medium text-gray-900 dark:text-white">
                                     {admin.college.name}
                                   </div>
-                                  <div className="text-xs text-gray-500 dark:text-gray-400">
-                                    {admin.college.instituteType}
+                                  <div className="text-xs text-gray-500 dark:text-gray-400 capitalize">
+                                    {admin.college.instituteType.replace('_', ' ')}
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="px-4 py-4">
                                 <div className="flex items-center gap-2">
-                                  <KeyRound className="w-4 h-4 text-gray-500" />
+                                  <KeyRound className="w-4 h-4 text-gray-400" />
                                   <code className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-sm font-mono">
                                     {admin.password}
                                   </code>
                                 </div>
                               </td>
-                              <td className="py-3 px-4">
-                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              <td className="px-4 py-4">
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                   admin.isActive
-                                    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                    : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                                    : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
                                 }`}>
-                                  {admin.isActive ? 'Active' : 'Inactive'}
+                                  {admin.isActive ? 'Active' : 'Blocked'}
                                 </span>
                               </td>
-                              <td className="py-3 px-4">
-                                <button
-                                  onClick={() => {
-                                    setSelectedUser(admin);
-                                    setPasswordResetForm({ newPassword: '', confirmPassword: '' });
-                                    setShowPasswordResetModal(true);
-                                  }}
-                                  className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-medium"
-                                >
-                                  Reset Password
-                                </button>
+                              <td className="px-4 py-4">
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={() => {
+                                      setSelectedUser(admin);
+                                      setPasswordResetForm({ newPassword: '', confirmPassword: '' });
+                                      setShowPasswordResetModal(true);
+                                    }}
+                                    className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    title="Reset Password"
+                                  >
+                                    <Lock className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      if (window.confirm(`Are you sure you want to ${admin.isActive ? 'block' : 'unblock'} this admin?`)) {
+                                        api.put(`/super-admin/admins/${admin.id}/block`, { isActive: !admin.isActive })
+                                          .then(() => {
+                                            refetchAdmins();
+                                            toast.success('Admin status updated');
+                                          })
+                                          .catch(() => toast.error('Failed to update admin status'));
+                                      }
+                                    }}
+                                    className={`p-1.5 rounded-lg transition-colors ${
+                                      admin.isActive ? 'text-red-600 hover:bg-red-50' : 'text-green-600 hover:bg-green-50'
+                                    }`}
+                                    title={admin.isActive ? 'Block Admin' : 'Unblock Admin'}
+                                  >
+                                    {admin.isActive ? <XCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -1519,10 +2050,10 @@ const Settings = () => {
                     </div>
 
                     {allAdminsData.admins.length === 0 && (
-                      <div className="text-center py-8">
+                      <div className="text-center py-12 bg-gray-50 dark:bg-gray-700/20 rounded-xl mt-4">
                         <Shield className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                         <p className="text-gray-600 dark:text-gray-400">
-                          No college admins found. Create colleges and assign admins to them.
+                          No college admins found.
                         </p>
                       </div>
                     )}
@@ -1839,25 +2370,51 @@ const Settings = () => {
               <div className="grid gap-5">
                 <div className="flex items-center justify-between gap-4">
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300 shrink-0 w-48">System Logo:</label>
-                  <button
-                    type="button"
-                    onClick={() => toast('Upload functionality - connect to your file API', { icon: '📁' })}
-                    className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors flex items-center gap-2 text-sm font-medium"
-                  >
-                    <Upload className="w-4 h-4" />
-                    Upload New Logo
-                  </button>
+                  <div className="flex flex-col items-end gap-2">
+                    {systemSettings.logo && (
+                      <img src={systemSettings.logo} alt="System Logo" className="h-12 w-auto object-contain rounded border border-gray-200 dark:border-gray-700 bg-white p-1" />
+                    )}
+                    <input 
+                      type="file" 
+                      ref={logoInputRef} 
+                      className="hidden" 
+                      accept="image/*" 
+                      onChange={(e) => handleFileUpload(e, 'logo')} 
+                    />
+                    <button
+                      type="button"
+                      disabled={isUploading}
+                      onClick={() => logoInputRef.current?.click()}
+                      className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors flex items-center gap-2 text-sm font-medium disabled:opacity-50"
+                    >
+                      <Upload className="w-4 h-4" />
+                      {isUploading ? 'Uploading...' : 'Upload New Logo'}
+                    </button>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300 shrink-0 w-48">Wallpaper:</label>
-                  <button
-                    type="button"
-                    onClick={() => toast('Upload functionality - connect to your file API', { icon: '📁' })}
-                    className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors flex items-center gap-2 text-sm font-medium"
-                  >
-                    <Upload className="w-4 h-4" />
-                    Upload New Wallpaper
-                  </button>
+                  <div className="flex flex-col items-end gap-2">
+                    {systemSettings.wallpaper && (
+                      <img src={systemSettings.wallpaper} alt="Wallpaper" className="h-20 w-32 object-cover rounded border border-gray-200 dark:border-gray-700 bg-white" />
+                    )}
+                    <input 
+                      type="file" 
+                      ref={wallpaperInputRef} 
+                      className="hidden" 
+                      accept="image/*" 
+                      onChange={(e) => handleFileUpload(e, 'wallpaper')} 
+                    />
+                    <button
+                      type="button"
+                      disabled={isUploading}
+                      onClick={() => wallpaperInputRef.current?.click()}
+                      className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors flex items-center gap-2 text-sm font-medium disabled:opacity-50"
+                    >
+                      <Upload className="w-4 h-4" />
+                      {isUploading ? 'Uploading...' : 'Upload New Wallpaper'}
+                    </button>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300 shrink-0 w-48">Timezone:</label>
@@ -2008,6 +2565,116 @@ const Settings = () => {
               )}
             </div>
           )}
+          {systemSubTab === 'payments' && user?.role === 'super_admin' && (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center flex-wrap gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <History className="w-6 h-6" />
+                    Subscription History
+                  </h2>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    Track all subscription payments and revenue from institutes
+                  </p>
+                </div>
+              </div>
+
+              {paymentsData && (
+                <>
+                  {/* Revenue Summary */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Revenue</p>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+                        ${paymentsData.statistics.total}
+                      </p>
+                    </div>
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">This Month</p>
+                      <p className="text-2xl font-bold text-indigo-600 mt-1">
+                        ${paymentsData.statistics.thisMonth}
+                      </p>
+                    </div>
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Today</p>
+                      <p className="text-2xl font-bold text-green-600 mt-1">
+                        ${paymentsData.statistics.today}
+                      </p>
+                    </div>
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Premium Revenue</p>
+                      <p className="text-2xl font-bold text-purple-600 mt-1">
+                        ${paymentsData.statistics.byPlan.premium}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Payments Table */}
+                  <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left">
+                        <thead className="bg-gray-50 dark:bg-gray-700/50">
+                          <tr>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Transaction ID</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Institute</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Plan</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Amount</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
+                            <th className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                          {paymentsData.payments.map((payment) => (
+                            <tr key={payment._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
+                              <td className="px-4 py-4">
+                                <code className="text-xs font-mono text-gray-500">{payment.transactionId}</code>
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="font-medium text-gray-900 dark:text-white">{payment.instituteId?.name}</div>
+                                <div className="text-xs text-gray-500 capitalize">{payment.instituteId?.instituteType}</div>
+                              </td>
+                              <td className="px-4 py-4">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium capitalize ${
+                                  payment.plan === 'premium' ? 'bg-purple-100 text-purple-700' :
+                                  payment.plan === 'enterprise' ? 'bg-blue-100 text-blue-700' :
+                                  'bg-gray-100 text-gray-700'
+                                }`}>
+                                  {payment.plan}
+                                </span>
+                              </td>
+                              <td className="px-4 py-4">
+                                <span className="font-bold text-gray-900 dark:text-white">${payment.amount}</span>
+                              </td>
+                              <td className="px-4 py-4 text-sm text-gray-500">
+                                {new Date(payment.paymentDate).toLocaleDateString('en-US', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric'
+                                })}
+                              </td>
+                              <td className="px-4 py-4">
+                                <span className="inline-flex items-center gap-1 text-xs font-medium text-green-600">
+                                  <CheckCircle className="w-3 h-3" />
+                                  {payment.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {paymentsData.payments.length === 0 && (
+                      <div className="text-center py-12">
+                        <History className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                        <p className="text-gray-500 dark:text-gray-400">No payments recorded yet.</p>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -2015,4 +2682,3 @@ const Settings = () => {
 };
 
 export default Settings;
-

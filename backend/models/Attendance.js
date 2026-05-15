@@ -90,5 +90,5 @@ attendanceSchema.index({ attendanceType: 1, date: 1 });
 attendanceSchema.index({ className: 1, section: 1, date: 1 });
 attendanceSchema.index({ collegeId: 1, date: 1, attendanceType: 1 });
 
-module.exports = mongoose.model('Attendance', attendanceSchema);
+module.exports = mongoose.models.Attendance || mongoose.model('Attendance', attendanceSchema);
 

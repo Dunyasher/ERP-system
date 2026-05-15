@@ -105,6 +105,8 @@ const Students = () => {
         // Ensure we always return an array
         if (Array.isArray(response.data)) {
           return response.data;
+        } else if (response.data && Array.isArray(response.data.data)) {
+          return response.data.data;
         }
         console.error('⚠️ API returned non-array data:', response.data);
         return [];
@@ -644,9 +646,9 @@ const Students = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top header bar - dark blue */}
-      <div className="bg-blue-800 dark:bg-blue-900 rounded-lg px-6 py-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Student Fee History</h1>
+      {/* Top header bar */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg px-6 py-4 flex items-center justify-between border border-gray-200 dark:border-gray-700 shadow-sm">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Student Fee History</h1>
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
@@ -669,7 +671,7 @@ const Students = () => {
                 navigate('/admin/students/new');
               }
             }}
-            className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg flex items-center gap-2 text-sm font-medium"
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-2 text-sm font-medium"
           >
             <Plus className="w-5 h-5" />
             {isAccountant ? 'Add Admission' : 'New Admission'}
@@ -1041,7 +1043,7 @@ const Students = () => {
 
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Student Serial Number - Auto-generated */}
-                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                <div className="bg-blue-900 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-blue-700 dark:text-blue-300 mb-1">

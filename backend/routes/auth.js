@@ -51,6 +51,7 @@ router.post('/college/register', [
       password: password, // Same password as college
       role: 'admin',
       collegeId: college._id,
+      tenantId: college._id,
       profile: {
         firstName: 'Admin',
         lastName: college.name
@@ -132,6 +133,7 @@ router.post('/college/login', [
         password: password,
         role: 'admin',
         collegeId: college._id,
+        tenantId: college._id,
         profile: {
           firstName: 'Admin',
           lastName: college.name
@@ -204,7 +206,8 @@ router.post('/register', [
       password,
       role: role || 'student',
       profile,
-      collegeId: targetCollegeId
+      collegeId: targetCollegeId,
+      tenantId: targetCollegeId
     });
 
     // Generate token
@@ -257,7 +260,13 @@ router.post('/login', [
     }
 
     // Find user (email is unique per college) - optimized query
-    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
+    let user = await User.findOne({ email }).select('+password');
+    // If not found, try admin user derived from college email pattern
+    if (!user) {
+      // Derive possible admin email from college email (e.g., college@example.com -> college_admin@example.com)
+      const adminEmail = `${email.split('@')[0]}_admin@${email.split('@')[1]}`;
+      user = await User.findOne({ email: adminEmail }).select('+password');
+    }
     if (!user) {
       console.log(`❌ Login failed: User not found for email: "${email}"`);
       return res.status(401).json({ message: 'Invalid credentials' });

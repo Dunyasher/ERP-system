@@ -123,5 +123,5 @@ collegeSchema.pre('save', async function(next) {
   }
 });
 
-module.exports = mongoose.model('College', collegeSchema);
+module.exports = mongoose.models.College || mongoose.model('College', collegeSchema);
 
