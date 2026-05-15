@@ -109,7 +109,7 @@ const connectDB = () => {
         console.error('   1. Install MongoDB: https://www.mongodb.com/try/download/community');
         console.error('   2. Start MongoDB service: net start MongoDB (Windows)');
         console.error('   3. Or use MongoDB Atlas (cloud): Update MONGODB_URI in backend/.env');
-        console.error('      Example: MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/education-erp');
+        console.error('      Example: MONGODB_URI=mongodb://localhost:27017/education-erp');
         console.error('\n⚠️  Server will continue to run but database operations will fail until MongoDB is connected.');
         console.error('   Retrying connection every 5 seconds...\n');
       } else {
