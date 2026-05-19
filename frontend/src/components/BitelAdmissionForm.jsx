@@ -358,7 +358,7 @@ const BitelAdmissionForm = ({ onClose, onSuccess, editingStudent = null, showOve
 
                   {/* Phone Number */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2 flex items-center gap-1">
+                    <label className="text-sm font-medium text-gray-300 mb-2 flex items-center gap-1">
                       <Phone className="w-4 h-4 text-blue-400" />
                       Phone Number *
                     </label>
@@ -376,7 +376,7 @@ const BitelAdmissionForm = ({ onClose, onSuccess, editingStudent = null, showOve
 
                   {/* Address - Full Width */}
                   <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-gray-300 mb-2 flex items-center gap-1">
+                    <label className="text-sm font-medium text-gray-300 mb-2 flex items-center gap-1">
                       <MapPin className="w-4 h-4 text-blue-400" />
                       Address *
                     </label>
@@ -394,7 +394,7 @@ const BitelAdmissionForm = ({ onClose, onSuccess, editingStudent = null, showOve
 
                   {/* Course Selection - Full Width */}
                   <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-gray-300 mb-2 flex items-center gap-1">
+                    <label className="text-sm font-medium text-gray-300 mb-2 flex items-center gap-1">
                       <BookOpen className="w-4 h-4 text-blue-400" />
                       Course *
                     </label>

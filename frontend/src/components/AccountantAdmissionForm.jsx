@@ -530,7 +530,7 @@ const AccountantAdmissionForm = ({ onClose, onSuccess, editingStudent = null, sh
 
                     {/* Phone Number */}
                     <div>
-                      <label className="block text-xs xs:text-sm font-medium text-gray-700 mb-1 xs:mb-2 form-label flex items-center gap-1">
+                      <label className="text-xs xs:text-sm font-medium text-gray-700 mb-1 xs:mb-2 form-label flex items-center gap-1">
                         <Phone className="w-3 h-3 xs:w-4 xs:h-4 text-blue-600" />
                         <span>Phone Number *</span>
                       </label>
@@ -548,7 +548,7 @@ const AccountantAdmissionForm = ({ onClose, onSuccess, editingStudent = null, sh
 
                     {/* Address - Full Width */}
                     <div className="sm:col-span-2">
-                      <label className="block text-xs xs:text-sm font-medium text-gray-700 mb-1 xs:mb-2 form-label flex items-center gap-1">
+                      <label className="text-xs xs:text-sm font-medium text-gray-700 mb-1 xs:mb-2 form-label flex items-center gap-1">
                         <MapPin className="w-3 h-3 xs:w-4 xs:h-4 text-blue-600" />
                         <span>Address *</span>
                       </label>
@@ -566,7 +566,7 @@ const AccountantAdmissionForm = ({ onClose, onSuccess, editingStudent = null, sh
 
                     {/* Institute Type - Full Width */}
                     <div className="sm:col-span-2">
-                      <label className="block text-xs xs:text-sm font-medium text-gray-700 mb-1 xs:mb-2 form-label flex items-center gap-1">
+                      <label className="text-xs xs:text-sm font-medium text-gray-700 mb-1 xs:mb-2 form-label flex items-center gap-1">
                         <School className="w-3 h-3 xs:w-4 xs:h-4 text-blue-600" />
                         <span>Institute Type *</span>
                       </label>
@@ -592,7 +592,7 @@ const AccountantAdmissionForm = ({ onClose, onSuccess, editingStudent = null, sh
 
                     {/* Course Selection - Full Width */}
                     <div className="sm:col-span-2">
-                      <label className="block text-xs xs:text-sm font-medium text-gray-700 mb-1 xs:mb-2 form-label flex items-center gap-1">
+                      <label className="text-xs xs:text-sm font-medium text-gray-700 mb-1 xs:mb-2 form-label flex items-center gap-1">
                         <BookOpen className="w-3 h-3 xs:w-4 xs:h-4 text-blue-600" />
                         <span>Course *</span>
                       </label>

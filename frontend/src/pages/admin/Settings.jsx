@@ -680,7 +680,6 @@ const Settings = () => {
     { id: 'academic', name: 'Academic Settings' },
     { id: 'form', name: 'Admission Form' },
     { id: 'system', name: 'System Settings' },
-    { id: 'sidebar-option', name: generalSettings.sidebarOptionName || 'Sidebar Option' },
     { id: 'notificationsettings', name: 'Notification Settings', badge: unreadCount.count > 0 ? unreadCount.count : null }
   ];
 
@@ -1040,7 +1039,7 @@ const Settings = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Phone Number */}
                     <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-                      <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2 flex items-center gap-2">
                         <Phone className="w-4 h-4" />
                         Phone Number
                       </label>
@@ -1051,7 +1050,7 @@ const Settings = () => {
 
                     {/* College Name */}
                     <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-                      <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2 flex items-center gap-2">
                         <Building2 className="w-4 h-4" />
                         {currentUser.college?.instituteType === 'school' ? 'School Name' : 
                          currentUser.college?.instituteType === 'academy' ? 'Academy Name' : 
@@ -1070,7 +1069,7 @@ const Settings = () => {
 
                     {/* Address */}
                     <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700 md:col-span-2">
-                      <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2 flex items-center gap-2">
                         <Mail className="w-4 h-4" />
                         Address
                       </label>
@@ -1095,7 +1094,7 @@ const Settings = () => {
 
                     {/* Password Field with Show/Hide */}
                     <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700 md:col-span-2">
-                      <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2 flex items-center gap-2">
                         <Lock className="w-4 h-4" />
                         Password
                       </label>
@@ -1130,7 +1129,7 @@ const Settings = () => {
                 <form onSubmit={handleProfileSubmit} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
                         <Mail className="w-4 h-4" />
                         Email Address *
                       </label>
@@ -1143,7 +1142,7 @@ const Settings = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
                         <Phone className="w-4 h-4" />
                         Phone Number
                       </label>
@@ -1712,7 +1711,7 @@ const Settings = () => {
                   <form onSubmit={handleCreateAdmin} className="space-y-4">
                     {/* College Selection */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
                         <Building2 className="w-4 h-4" />
                         College/Institute *
                       </label>
@@ -1733,7 +1732,7 @@ const Settings = () => {
 
                     {/* Email */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
                         <Mail className="w-4 h-4" />
                         Email Address *
                       </label>
@@ -1749,7 +1748,7 @@ const Settings = () => {
 
                     {/* Password */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
                         <Lock className="w-4 h-4" />
                         Password *
                       </label>
@@ -1804,7 +1803,7 @@ const Settings = () => {
 
                     {/* Phone */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
                         <Phone className="w-4 h-4" />
                         Phone Number
                       </label>

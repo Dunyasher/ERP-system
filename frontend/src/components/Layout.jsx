@@ -111,13 +111,12 @@ const Layout = () => {
 
 
 
-  // Define submenus (Settings has submenu with Institute)
   const submenus = {
     'Settings': [
       { name: 'General Settings', path: '/admin/settings', icon: Settings },
       { name: 'Fee Settings', path: '/admin/fee-settings', icon: DollarSign },
       { name: 'Institute Types', path: '/admin/institute-types', icon: School },
-      ...(sidebarOptionLabel ? [{ name: sidebarOptionLabel, path: '/admin/settings/sidebar-option', icon: FileText }] : []),
+      { name: 'Sidebar Settings', path: '/admin/settings/sidebar-option', icon: FileText },
     ],
   };
 

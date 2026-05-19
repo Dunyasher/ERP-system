@@ -1375,7 +1375,7 @@ const StaffManagement = () => {
                         </button>
                         <Link
                           to={`/admin/teachers`}
-                          className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+                          className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
                         >
                           <Edit className="w-4 h-4" />
                           Edit Staff
@@ -2052,7 +2052,7 @@ const StaffManagement = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Face Scanner */}
                     <div className="rounded-xl border-2 border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/20 p-4">
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
                         <Camera className="w-4 h-4 text-indigo-600" />
                         Face Scanner
                       </label>
@@ -2111,7 +2111,7 @@ const StaffManagement = () => {
                     </div>
                     {/* Fingerprint Scanner */}
                     <div className="rounded-xl border-2 border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 p-4">
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
                         <Fingerprint className="w-4 h-4 text-amber-600" />
                         Fingerprint Scanner
                       </label>

@@ -424,7 +424,7 @@ const MonthlyPaymentRecording = ({ student, onClose, showOverlay = true, onStude
 
               {/* Amount */}
               <div>
-                <label className="block text-xs xs:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 xs:mb-2 flex items-center gap-1 xs:gap-2">
+                <label className="text-xs xs:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 xs:mb-2 flex items-center gap-1 xs:gap-2">
                   <DollarSign className="w-3 h-3 xs:w-4 xs:h-4" />
                   <span>Payment Amount *</span>
                 </label>
@@ -486,7 +486,7 @@ const MonthlyPaymentRecording = ({ student, onClose, showOverlay = true, onStude
 
               {/* Payment Method */}
               <div>
-                <label className="block text-xs xs:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 xs:mb-2 flex items-center gap-1 xs:gap-2">
+                <label className="text-xs xs:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 xs:mb-2 flex items-center gap-1 xs:gap-2">
                   <CreditCard className="w-3 h-3 xs:w-4 xs:h-4" />
                   <span>Payment Method *</span>
                 </label>
