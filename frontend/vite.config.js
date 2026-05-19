@@ -11,12 +11,12 @@ export default defineConfig({
     force: true, // Force re-optimization
   },
   server: {
-    port: 5173,
     host: '0.0.0.0',
-    strictPort: false,
+    port: 5173,
+    strictPort: true,
     proxy: {
       '/api': {
-        target: process.env.VITE_API_URL?.replace('/api', '') || process.env.BACKEND_URL || 'http://localhost:5000',
+        target: process.env.VITE_API_URL?.replace('/api', '') || process.env.BACKEND_URL || 'http://127.0.0.1:5000',
         changeOrigin: true,
         secure: false,
         ws: true, // Enable WebSocket proxying
@@ -31,7 +31,7 @@ export default defineConfig({
             // Log only in development for cleaner output
             const isDev = process.env.NODE_ENV !== 'production';
             if (isDev) {
-              const target = process.env.VITE_API_URL?.replace('/api', '') || process.env.BACKEND_URL || 'http://localhost:5000';
+              const target = process.env.VITE_API_URL?.replace('/api', '') || process.env.BACKEND_URL || 'http://127.0.0.1:5000';
               console.log(`🔄 ${req.method} ${req.url} -> ${target}${req.url}`);
             }
           });

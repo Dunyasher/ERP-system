@@ -32,6 +32,7 @@ const Courses = lazy(() => import('./pages/admin/Courses'));
 const Classes = lazy(() => import('./pages/admin/Classes'));
 const Categories = lazy(() => import('./pages/admin/Categories'));
 const InstituteTypes = lazy(() => import('./pages/admin/InstituteTypes'));
+const FeeSettings = lazy(() => import('./pages/admin/FeeSettings'));
 const ManageAttendance = lazy(() => import('./pages/admin/ManageAttendance'));
 const ManualAttendance = lazy(() => import('./pages/admin/ManualAttendance'));
 const StaffAttendance = lazy(() => import('./pages/admin/StaffAttendance'));
@@ -116,7 +117,7 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/login" element={!user ? <Login /> : <Navigate to={user?.role ? `/${user.role}/dashboard` : '/login'} />} />
+      <Route path="/login" element={!user ? <Login /> : <Navigate to={user?.role ? `/${user.role}/dashboard` : '/login'} replace />} />
       
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route path="/super_admin/dashboard" element={<ProtectedRoute allowedRoles={['super_admin']}><Suspense fallback={<RouteLoader />}><SuperAdminDashboard /></Suspense></ProtectedRoute>} />
@@ -135,6 +136,7 @@ function AppRoutes() {
         <Route path="/admin/classes" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><Classes /></Suspense></ProtectedRoute>} />
         <Route path="/admin/categories" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><Categories /></Suspense></ProtectedRoute>} />
         <Route path="/admin/institute-types" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><InstituteTypes /></Suspense></ProtectedRoute>} />
+        <Route path="/admin/fee-settings" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><FeeSettings /></Suspense></ProtectedRoute>} />
         <Route path="/admin/attendance" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'teacher']}><Suspense fallback={<RouteLoader />}><ManageAttendance /></Suspense></ProtectedRoute>} />
         <Route path="/admin/attendance/manual" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'teacher']}><Suspense fallback={<RouteLoader />}><ManualAttendance /></Suspense></ProtectedRoute>} />
         <Route path="/admin/attendance/staff" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'teacher']}><Suspense fallback={<RouteLoader />}><StaffAttendance /></Suspense></ProtectedRoute>} />
@@ -170,7 +172,7 @@ function AppRoutes() {
         <Route path="/student/fees" element={<ProtectedRoute allowedRoles={['student']}><Suspense fallback={<RouteLoader />}><StudentFees /></Suspense></ProtectedRoute>} />
       </Route>
       
-      <Route path="/" element={<Navigate to={user?.role ? `/${user.role}/dashboard` : '/login'} />} />
+      <Route path="/" element={<Navigate to={user?.role ? `/${user.role}/dashboard` : '/login'} replace />} />
     </Routes>
   );
 }

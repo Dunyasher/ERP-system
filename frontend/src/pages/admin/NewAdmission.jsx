@@ -5,6 +5,7 @@ import { useAuth } from '../../store/hooks';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import InstituteTypeSelect from '../../components/InstituteTypeSelect';
+import { loadStudentFormSettings } from './Settings';
 import { 
   ArrowLeft, User, Phone, Mail, MapPin, Calendar, GraduationCap, 
   DollarSign, Save, FileText, School, Users, CreditCard 
@@ -14,6 +15,7 @@ const NewAdmission = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const [formSettings] = useState(loadStudentFormSettings);
   
   const [formData, setFormData] = useState({
     // Personal Information
@@ -468,22 +470,24 @@ const NewAdmission = () => {
                 )}
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Gender <span className="text-red-500">*</span>
-                </label>
-                <select
-                  name="gender"
-                  value={formData.gender}
-                  onChange={handleInputChange}
-                  className="input-field"
-                  required
-                >
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
+              {formSettings.showGender && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Gender <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    name="gender"
+                    value={formData.gender}
+                    onChange={handleInputChange}
+                    className="input-field"
+                    required
+                  >
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -533,117 +537,133 @@ const NewAdmission = () => {
                 )}
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Street Address
-                </label>
-                <input
-                  type="text"
-                  name="address.street"
-                  value={formData.address.street}
-                  onChange={handleInputChange}
-                  className="input-field"
-                  placeholder="House/Street number"
-                />
-              </div>
+              {formSettings.showAddressSection && formSettings.showStreet && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Street Address
+                  </label>
+                  <input
+                    type="text"
+                    name="address.street"
+                    value={formData.address.street}
+                    onChange={handleInputChange}
+                    className="input-field"
+                    placeholder="House/Street number"
+                  />
+                </div>
+              )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  City
-                </label>
-                <input
-                  type="text"
-                  name="address.city"
-                  value={formData.address.city}
-                  onChange={handleInputChange}
-                  className="input-field"
-                  placeholder="City"
-                />
-              </div>
+              {formSettings.showAddressSection && formSettings.showCity && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    name="address.city"
+                    value={formData.address.city}
+                    onChange={handleInputChange}
+                    className="input-field"
+                    placeholder="City"
+                  />
+                </div>
+              )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  State/Province
-                </label>
-                <input
-                  type="text"
-                  name="address.state"
-                  value={formData.address.state}
-                  onChange={handleInputChange}
-                  className="input-field"
-                  placeholder="State/Province"
-                />
-              </div>
+              {formSettings.showAddressSection && formSettings.showState && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    State/Province
+                  </label>
+                  <input
+                    type="text"
+                    name="address.state"
+                    value={formData.address.state}
+                    onChange={handleInputChange}
+                    className="input-field"
+                    placeholder="State/Province"
+                  />
+                </div>
+              )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  ZIP/Postal Code
-                </label>
-                <input
-                  type="text"
-                  name="address.zipCode"
-                  value={formData.address.zipCode}
-                  onChange={handleInputChange}
-                  className="input-field"
-                  placeholder="ZIP/Postal Code"
-                />
-              </div>
+              {formSettings.showAddressSection && formSettings.showZipCode && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    ZIP/Postal Code
+                  </label>
+                  <input
+                    type="text"
+                    name="address.zipCode"
+                    value={formData.address.zipCode}
+                    onChange={handleInputChange}
+                    className="input-field"
+                    placeholder="ZIP/Postal Code"
+                  />
+                </div>
+              )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Country
-                </label>
-                <input
-                  type="text"
-                  name="address.country"
-                  value={formData.address.country}
-                  onChange={handleInputChange}
-                  className="input-field"
-                  placeholder="Country"
-                />
-              </div>
+              {formSettings.showAddressSection && formSettings.showCountry && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Country
+                  </label>
+                  <input
+                    type="text"
+                    name="address.country"
+                    value={formData.address.country}
+                    onChange={handleInputChange}
+                    className="input-field"
+                    placeholder="Country"
+                  />
+                </div>
+              )}
             </div>
           </div>
 
           {/* Parent Information Section */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-            <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-200 dark:border-gray-700">
-              <Users className="w-6 h-6 text-purple-600 dark:text-purple-400" />
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                Parent Information
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Father's Name
-                </label>
-                <input
-                  type="text"
-                  name="fatherName"
-                  value={formData.fatherName}
-                  onChange={handleInputChange}
-                  className="input-field"
-                  placeholder="Father's full name"
-                />
+          {formSettings.showParentSection && (
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+              <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-200 dark:border-gray-700">
+                <Users className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                  Parent Information
+                </h2>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Father's Phone
-                </label>
-                <input
-                  type="tel"
-                  name="fatherPhone"
-                  value={formData.fatherPhone}
-                  onChange={handleInputChange}
-                  className="input-field"
-                  placeholder="+92 300 1234567"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {formSettings.showFatherName && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Father's Name
+                    </label>
+                    <input
+                      type="text"
+                      name="fatherName"
+                      value={formData.fatherName}
+                      onChange={handleInputChange}
+                      className="input-field"
+                      placeholder="Father's full name"
+                    />
+                  </div>
+                )}
+
+                {formSettings.showFatherPhone && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Father's Phone
+                    </label>
+                    <input
+                      type="tel"
+                      name="fatherPhone"
+                      value={formData.fatherPhone}
+                      onChange={handleInputChange}
+                      className="input-field"
+                      placeholder="+92 300 1234567"
+                    />
+                  </div>
+                )}
               </div>
             </div>
-          </div>
+          )}
 
           {/* Academic Information Section */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">

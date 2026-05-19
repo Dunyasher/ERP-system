@@ -9,7 +9,7 @@ const { authenticate } = require('../middleware/auth');
 // @access  Private
 router.get('/', authenticate, async (req, res) => {
   try {
-    const { unreadOnly, type, limit } = req.query;
+    const { unreadOnly, type, limit, visibility } = req.query;
     
     if (!req.user || !req.user.id) {
       return res.status(401).json({ message: 'User not authenticated' });
@@ -29,6 +29,14 @@ router.get('/', authenticate, async (req, res) => {
 
     if (type) {
       query.type = type;
+    }
+
+    if (visibility === 'hidden') {
+      query.visibilityStatus = 'hidden';
+    } else if (visibility === 'all') {
+      // no filter
+    } else {
+      query.visibilityStatus = { $ne: 'hidden' };
     }
 
     const limitNum = limit ? Math.min(parseInt(limit), 500) : 100; // Max 500
@@ -146,6 +154,46 @@ router.delete('/:id', authenticate, async (req, res) => {
   } catch (error) {
     console.error('Delete notification error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// @route   PUT /api/notifications/:id/hide
+router.put('/:id/hide', authenticate, async (req, res) => {
+  try {
+    const notification = await Notification.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: {
+          visibilityStatus: 'hidden',
+          hiddenAt: new Date(),
+          hiddenBy: req.user._id,
+          hiddenReason: req.body.reason || 'Hidden by user'
+        }
+      },
+      { new: true }
+    );
+    if (!notification) return res.status(404).json({ message: 'Notification not found' });
+    res.json(notification);
+  } catch (error) {
+    res.status(500).json({ message: 'Error hiding notification', error: error.message });
+  }
+});
+
+// @route   PUT /api/notifications/:id/unhide
+router.put('/:id/unhide', authenticate, async (req, res) => {
+  try {
+    const notification = await Notification.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: { visibilityStatus: 'visible' },
+        $unset: { hiddenAt: 1, hiddenBy: 1, hiddenReason: 1 }
+      },
+      { new: true }
+    );
+    if (!notification) return res.status(404).json({ message: 'Notification not found' });
+    res.json(notification);
+  } catch (error) {
+    res.status(500).json({ message: 'Error unhiding notification', error: error.message });
   }
 });
 

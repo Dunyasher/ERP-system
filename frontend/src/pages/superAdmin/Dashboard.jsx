@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import api from '../../utils/api';
-import { 
-  Building2, 
-  Users, 
-  DollarSign, 
+import {
+  Building2,
+  Users,
+  DollarSign,
   TrendingUp,
   AlertTriangle,
   CheckCircle,
@@ -387,7 +387,7 @@ const SuperAdminDashboard = () => {
         </div>
       )}
     </div>
-  );
+  ); ``
 };
 
 export default SuperAdminDashboard;

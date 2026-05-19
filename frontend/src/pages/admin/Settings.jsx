@@ -134,6 +134,32 @@ const loadSystemSettings = () => {
   };
 };
 
+export const STUDENT_FORM_SETTINGS_KEY = 'adminStudentFormSettings';
+
+export const loadStudentFormSettings = () => {
+  try {
+    const saved = localStorage.getItem(STUDENT_FORM_SETTINGS_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return {
+    showGender: true,
+    showAddressSection: true,
+    showStreet: true,
+    showCity: true,
+    showState: true,
+    showZipCode: true,
+    showCountry: true,
+    showParentSection: true,
+    showFatherName: true,
+    showFatherPhone: true,
+    showSession: true,
+    showStatus: true,
+    showFeeSection: true,
+    showAdmissionFee: true,
+    showMonthlyFee: true
+  };
+};
+
 const Settings = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -142,6 +168,7 @@ const Settings = () => {
   const [generalSettings, setGeneralSettings] = useState(loadGeneralSettings);
   const [academicSettings, setAcademicSettings] = useState(loadAcademicSettings);
   const [systemSettings, setSystemSettings] = useState(loadSystemSettings);
+  const [formSettings, setFormSettings] = useState(loadStudentFormSettings);
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -602,9 +629,15 @@ const Settings = () => {
     toast.success('System settings saved successfully!');
   };
 
+  const saveFormSettings = () => {
+    localStorage.setItem(STUDENT_FORM_SETTINGS_KEY, JSON.stringify(formSettings));
+    toast.success('Admission form settings saved successfully!');
+  };
+
   const tabs = [
     { id: 'general', name: 'General Settings' },
     { id: 'academic', name: 'Academic Settings' },
+    { id: 'form', name: 'Admission Form' },
     { id: 'system', name: 'System Settings' },
     { id: 'notificationsettings', name: 'Notification Settings', badge: unreadCount.count > 0 ? unreadCount.count : null }
   ];
@@ -2006,6 +2039,271 @@ const Settings = () => {
                   })}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Admission Form Settings Tab */}
+          {activeTab === 'form' && (
+            <div className="space-y-6 max-w-2xl">
+              <div className="border-b border-gray-200 dark:border-gray-700 pb-4">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                  Student Admission Form Customization
+                </h2>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Configure which optional fields and sections are visible on the New Student Admission form. Note: Required fields (Full Name, Date of Birth, Email, Phone, Course) cannot be hidden.
+                </p>
+              </div>
+
+              {/* Personal Info section toggle */}
+              <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg space-y-4 border border-gray-200 dark:border-gray-700">
+                <h3 className="font-semibold text-gray-900 dark:text-white text-md border-b pb-2 border-gray-200 dark:border-gray-700">
+                  Personal Information Section
+                </h3>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Gender Field</label>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Show gender dropdown selection</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formSettings.showGender}
+                    onClick={() => setFormSettings({ ...formSettings, showGender: !formSettings.showGender })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showGender ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                  >
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showGender ? 'translate-x-6' : 'translate-x-1'}`} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Contact / Address Section */}
+              <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg space-y-4 border border-gray-200 dark:border-gray-700">
+                <div className="flex items-center justify-between border-b pb-2 border-gray-200 dark:border-gray-700">
+                  <div>
+                    <h3 className="font-semibold text-gray-900 dark:text-white text-md">
+                      Address / Location Section
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Show or hide the entire address block</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formSettings.showAddressSection}
+                    onClick={() => setFormSettings({ ...formSettings, showAddressSection: !formSettings.showAddressSection })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showAddressSection ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                  >
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showAddressSection ? 'translate-x-6' : 'translate-x-1'}`} />
+                  </button>
+                </div>
+
+                {formSettings.showAddressSection && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 pl-4 border-l-2 border-blue-500/30 ml-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm text-gray-700 dark:text-gray-300">Street Address</label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formSettings.showStreet}
+                        onClick={() => setFormSettings({ ...formSettings, showStreet: !formSettings.showStreet })}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showStreet ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showStreet ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm text-gray-700 dark:text-gray-300">City</label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formSettings.showCity}
+                        onClick={() => setFormSettings({ ...formSettings, showCity: !formSettings.showCity })}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showCity ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showCity ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm text-gray-700 dark:text-gray-300">State / Province</label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formSettings.showState}
+                        onClick={() => setFormSettings({ ...formSettings, showState: !formSettings.showState })}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showState ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showState ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm text-gray-700 dark:text-gray-300">ZIP / Postal Code</label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formSettings.showZipCode}
+                        onClick={() => setFormSettings({ ...formSettings, showZipCode: !formSettings.showZipCode })}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showZipCode ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showZipCode ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm text-gray-700 dark:text-gray-300">Country</label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formSettings.showCountry}
+                        onClick={() => setFormSettings({ ...formSettings, showCountry: !formSettings.showCountry })}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showCountry ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showCountry ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Parent Info Section */}
+              <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg space-y-4 border border-gray-200 dark:border-gray-700">
+                <div className="flex items-center justify-between border-b pb-2 border-gray-200 dark:border-gray-700">
+                  <div>
+                    <h3 className="font-semibold text-gray-900 dark:text-white text-md">
+                      Parent Information Section
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Show or hide the father/guardian info block</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formSettings.showParentSection}
+                    onClick={() => setFormSettings({ ...formSettings, showParentSection: !formSettings.showParentSection })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showParentSection ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                  >
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showParentSection ? 'translate-x-6' : 'translate-x-1'}`} />
+                  </button>
+                </div>
+
+                {formSettings.showParentSection && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 pl-4 border-l-2 border-blue-500/30 ml-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm text-gray-700 dark:text-gray-300">Father's Name</label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formSettings.showFatherName}
+                        onClick={() => setFormSettings({ ...formSettings, showFatherName: !formSettings.showFatherName })}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showFatherName ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showFatherName ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm text-gray-700 dark:text-gray-300">Father's Phone</label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formSettings.showFatherPhone}
+                        onClick={() => setFormSettings({ ...formSettings, showFatherPhone: !formSettings.showFatherPhone })}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showFatherPhone ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showFatherPhone ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Academic Section */}
+              <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg space-y-4 border border-gray-200 dark:border-gray-700">
+                <h3 className="font-semibold text-gray-900 dark:text-white text-md border-b pb-2 border-gray-200 dark:border-gray-700">
+                  Academic Information (Optional Fields)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Session / Year</label>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={formSettings.showSession}
+                      onClick={() => setFormSettings({ ...formSettings, showSession: !formSettings.showSession })}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showSession ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                    >
+                      <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showSession ? 'translate-x-6' : 'translate-x-1'}`} />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Status Selection</label>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={formSettings.showStatus}
+                      onClick={() => setFormSettings({ ...formSettings, showStatus: !formSettings.showStatus })}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showStatus ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                    >
+                      <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showStatus ? 'translate-x-6' : 'translate-x-1'}`} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Fee Information Section */}
+              <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg space-y-4 border border-gray-200 dark:border-gray-700">
+                <div className="flex items-center justify-between border-b pb-2 border-gray-200 dark:border-gray-700">
+                  <div>
+                    <h3 className="font-semibold text-gray-900 dark:text-white text-md">
+                      Fee Information Section
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Show or hide fee configuration during admission</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formSettings.showFeeSection}
+                    onClick={() => setFormSettings({ ...formSettings, showFeeSection: !formSettings.showFeeSection })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showFeeSection ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                  >
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showFeeSection ? 'translate-x-6' : 'translate-x-1'}`} />
+                  </button>
+                </div>
+
+                {formSettings.showFeeSection && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 pl-4 border-l-2 border-blue-500/30 ml-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm text-gray-700 dark:text-gray-300">Admission Fee Field</label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formSettings.showAdmissionFee}
+                        onClick={() => setFormSettings({ ...formSettings, showAdmissionFee: !formSettings.showAdmissionFee })}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showAdmissionFee ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showAdmissionFee ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm text-gray-700 dark:text-gray-300">Monthly Fee Field</label>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formSettings.showMonthlyFee}
+                        onClick={() => setFormSettings({ ...formSettings, showMonthlyFee: !formSettings.showMonthlyFee })}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${formSettings.showMonthlyFee ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formSettings.showMonthlyFee ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-2">
+                <button
+                  onClick={saveFormSettings}
+                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2 shadow-sm"
+                >
+                  <Save className="w-4 h-4" />
+                  Save Form Settings
+                </button>
+              </div>
             </div>
           )}
         </div>

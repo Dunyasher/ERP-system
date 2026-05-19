@@ -86,6 +86,17 @@ const notificationSchema = new mongoose.Schema({
     default: false
   },
   readAt: Date,
+  visibilityStatus: {
+    type: String,
+    enum: ['visible', 'hidden'],
+    default: 'visible'
+  },
+  hiddenAt: Date,
+  hiddenBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  hiddenReason: String,
   createdAt: {
     type: Date,
     default: Date.now

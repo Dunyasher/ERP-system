@@ -30,7 +30,7 @@ router.get('/', async (req, res) => {
       }
     }
     
-    const { instituteType, categoryId, status, collegeId } = req.query;
+    const { instituteType, categoryId, status, collegeId, visibility } = req.query;
     const query = {};
     
     // CRITICAL: Automatically filter by authenticated user's collegeId if available
@@ -50,6 +50,14 @@ router.get('/', async (req, res) => {
     if (instituteType) query.instituteType = instituteType;
     if (categoryId) query.categoryId = categoryId;
     if (status) query.status = status;
+
+    if (visibility === 'hidden') {
+      query.visibilityStatus = 'hidden';
+    } else if (visibility === 'all') {
+      // no filter
+    } else {
+      query.visibilityStatus = { $ne: 'hidden' };
+    }
     
     console.log('📋 Course query:', JSON.stringify(query, null, 2));
     
@@ -211,6 +219,51 @@ router.delete('/:id', authenticate, authorize('admin', 'super_admin'), async (re
   } catch (error) {
     console.error('Delete course error:', error);
     res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// @route   PUT /api/courses/:id/hide
+// @desc    Soft delete / hide course
+// @access  Private (Admin)
+router.put('/:id/hide', authenticate, authorize('admin', 'super_admin'), async (req, res) => {
+  try {
+    const { reason } = req.body;
+    const course = await Course.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: {
+          visibilityStatus: 'hidden',
+          hiddenAt: new Date(),
+          hiddenBy: req.user._id,
+          hiddenReason: reason || 'Hidden by admin'
+        }
+      },
+      { new: true }
+    );
+    if (!course) return res.status(404).json({ message: 'Course not found' });
+    res.json(course);
+  } catch (error) {
+    res.status(500).json({ message: 'Error hiding course', error: error.message });
+  }
+});
+
+// @route   PUT /api/courses/:id/unhide
+// @desc    Restore / unhide course
+// @access  Private (Admin)
+router.put('/:id/unhide', authenticate, authorize('admin', 'super_admin'), async (req, res) => {
+  try {
+    const course = await Course.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: { visibilityStatus: 'visible' },
+        $unset: { hiddenAt: 1, hiddenBy: 1, hiddenReason: 1 }
+      },
+      { new: true }
+    );
+    if (!course) return res.status(404).json({ message: 'Course not found' });
+    res.json(course);
+  } catch (error) {
+    res.status(500).json({ message: 'Error unhiding course', error: error.message });
   }
 });
 

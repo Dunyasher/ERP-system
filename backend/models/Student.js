@@ -125,6 +125,13 @@ const studentSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
       },
+      billingStartDate: {
+        type: Date,
+        default: Date.now
+      },
+      billingEndDate: {
+        type: Date // If null, the course is ongoing indefinitely
+      },
       status: {
         type: String,
         enum: ['active', 'completed', 'dropped'],
@@ -166,7 +173,18 @@ const studentSchema = new mongoose.Schema({
       type: mongoose.Schema.Types.ObjectId,
       ref: 'FeeStructure'
     }
-  }
+  },
+  visibilityStatus: {
+    type: String,
+    enum: ['visible', 'hidden'],
+    default: 'visible'
+  },
+  hiddenAt: Date,
+  hiddenBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  hiddenReason: String
 }, {
   timestamps: true
 });

@@ -104,7 +104,18 @@ const teacherSchema = new mongoose.Schema({
     fingerprintId: { type: String, sparse: true, select: false },
     fingerprintTemplate: { type: String, select: false },
     enrolledAt: { type: Date, default: Date.now }
-  }
+  },
+  visibilityStatus: {
+    type: String,
+    enum: ['visible', 'hidden'],
+    default: 'visible'
+  },
+  hiddenAt: Date,
+  hiddenBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  hiddenReason: String
 }, {
   timestamps: true
 });

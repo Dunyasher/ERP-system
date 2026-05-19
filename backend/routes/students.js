@@ -24,7 +24,7 @@ const { getCurrentSerialNumber } = require('../utils/autoSerialNumber');
 // @access  Private
 router.get('/', authenticate, addCollegeFilter, async (req, res) => {
   try {
-    const { instituteType, status, courseId, className, section } = req.query;
+    const { instituteType, status, courseId, className, section, visibility } = req.query;
     const query = buildCollegeQuery(req);
     
     if (instituteType) query['academicInfo.instituteType'] = instituteType;
@@ -32,6 +32,14 @@ router.get('/', authenticate, addCollegeFilter, async (req, res) => {
     if (courseId) query['academicInfo.courseId'] = courseId;
     if (className) query.className = className;
     if (section) query.section = section;
+
+    if (visibility === 'hidden') {
+      query.visibilityStatus = 'hidden';
+    } else if (visibility === 'all') {
+      // no filter
+    } else {
+      query.visibilityStatus = { $ne: 'hidden' };
+    }
     
     const students = await Student.find(query)
       .populate('userId', 'email profile')
@@ -1355,6 +1363,53 @@ router.delete('/:id', authenticate, authorize('admin', 'super_admin'), addColleg
   } catch (error) {
     console.error('Delete student error:', error);
     res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// @route   PUT /api/students/:id/hide
+// @desc    Soft delete / hide student
+// @access  Private (Admin)
+router.put('/:id/hide', authenticate, authorize('admin', 'super_admin'), addCollegeFilter, async (req, res) => {
+  try {
+    const { reason } = req.body;
+    const query = buildCollegeQuery(req, { _id: req.params.id });
+    const student = await Student.findOneAndUpdate(
+      query,
+      {
+        $set: {
+          visibilityStatus: 'hidden',
+          hiddenAt: new Date(),
+          hiddenBy: req.user._id,
+          hiddenReason: reason || 'Hidden by admin'
+        }
+      },
+      { new: true }
+    );
+    if (!student) return res.status(404).json({ message: 'Student not found' });
+    res.json(student);
+  } catch (error) {
+    res.status(500).json({ message: 'Error hiding student', error: error.message });
+  }
+});
+
+// @route   PUT /api/students/:id/unhide
+// @desc    Restore / unhide student
+// @access  Private (Admin)
+router.put('/:id/unhide', authenticate, authorize('admin', 'super_admin'), addCollegeFilter, async (req, res) => {
+  try {
+    const query = buildCollegeQuery(req, { _id: req.params.id });
+    const student = await Student.findOneAndUpdate(
+      query,
+      {
+        $set: { visibilityStatus: 'visible' },
+        $unset: { hiddenAt: 1, hiddenBy: 1, hiddenReason: 1 }
+      },
+      { new: true }
+    );
+    if (!student) return res.status(404).json({ message: 'Student not found' });
+    res.json(student);
+  } catch (error) {
+    res.status(500).json({ message: 'Error unhiding student', error: error.message });
   }
 });
 

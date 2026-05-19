@@ -150,9 +150,36 @@ app.use('/api/staff-requests', require('./routes/staffRequests'));
 app.use('/api/staff-categories', require('./routes/staffCategories'));
 app.use('/api/institute-types', require('./routes/instituteTypes'));
 app.use('/api/accountant', require('./routes/accountant'));
-console.log('✅ Accountant routes registered');
-console.log('   - POST /api/accountant/monthly-payments');
-console.log('   - GET /api/accountant/monthly-payments');
+const monthlyFeesModule = require('./routes/monthlyFees');
+app.use('/api/monthly-fees', monthlyFeesModule.router);
+console.log('✅ Monthly fees routes registered');
+
+// Daily cron job check for auto fee generation (Runs every 12 hours)
+setInterval(async () => {
+  try {
+    const FeeSettings = require('./models/FeeSettings');
+    const College = require('./models/College');
+    const today = new Date();
+    const currentDay = today.getDate();
+    const currentMonth = today.getMonth() + 1;
+    const currentYear = today.getFullYear();
+
+    console.log(`[Auto Fee Generation Check] Checking colleges scheduled for day ${currentDay}...`);
+    const settings = await FeeSettings.find({ 
+      isAutoGenerationEnabled: true,
+      autoGenerationDate: currentDay 
+    });
+
+    for (const setting of settings) {
+      if (setting.collegeId) {
+        console.log(`Running auto fee generation for college ${setting.collegeId}...`);
+        await monthlyFeesModule.runAutoFeeGeneration(setting.collegeId, currentMonth, currentYear, 'cron');
+      }
+    }
+  } catch (error) {
+    console.error('Error in daily auto fee generation timer:', error);
+  }
+}, 12 * 60 * 60 * 1000); // Check every 12 hours
 
 // Health Check
 app.get('/api/health', (req, res) => {
@@ -218,7 +245,7 @@ process.on('uncaughtException', (err) => {
 const PORT = process.env.PORT || 5000;
 
 // Start server with error handling
-const server = app.listen(PORT, '0.0.0.0', () => {
+const server = app.listen(PORT, '127.0.0.1', () => {
   console.log('\n' + '='.repeat(60));
   console.log('🚀 EDUCATION ERP BACKEND SERVER');
   console.log('='.repeat(60));

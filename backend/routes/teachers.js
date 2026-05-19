@@ -10,7 +10,7 @@ const { authenticate, authorize } = require('../middleware/auth');
 // @access  Private
 router.get('/', authenticate, async (req, res) => {
   try {
-    const { instituteType, status, includeInactive } = req.query;
+    const { instituteType, status, includeInactive, visibility } = req.query;
     const query = {};
     
     // Apply collegeId filter from authenticated user if available
@@ -42,6 +42,14 @@ router.get('/', authenticate, async (req, res) => {
     } else if (includeInactive !== 'true') {
       // Default: only show active teachers
       query['employment.status'] = { $ne: 'inactive' };
+    }
+
+    if (visibility === 'hidden') {
+      query.visibilityStatus = 'hidden';
+    } else if (visibility === 'all') {
+      // no filter
+    } else {
+      query.visibilityStatus = { $ne: 'hidden' };
     }
     
     console.log('📋 Teacher query:', JSON.stringify(query, null, 2));
@@ -617,6 +625,51 @@ router.delete('/:id', authenticate, authorize('admin', 'super_admin'), async (re
       message: 'Server error while deleting teacher',
       error: process.env.NODE_ENV === 'development' ? error.message : 'An unexpected error occurred'
     });
+  }
+});
+
+// @route   PUT /api/teachers/:id/hide
+// @desc    Soft delete / hide teacher
+// @access  Private (Admin)
+router.put('/:id/hide', authenticate, authorize('admin', 'super_admin'), async (req, res) => {
+  try {
+    const { reason } = req.body;
+    const teacher = await Teacher.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: {
+          visibilityStatus: 'hidden',
+          hiddenAt: new Date(),
+          hiddenBy: req.user._id,
+          hiddenReason: reason || 'Hidden by admin'
+        }
+      },
+      { new: true }
+    );
+    if (!teacher) return res.status(404).json({ message: 'Teacher not found' });
+    res.json(teacher);
+  } catch (error) {
+    res.status(500).json({ message: 'Error hiding teacher', error: error.message });
+  }
+});
+
+// @route   PUT /api/teachers/:id/unhide
+// @desc    Restore / unhide teacher
+// @access  Private (Admin)
+router.put('/:id/unhide', authenticate, authorize('admin', 'super_admin'), async (req, res) => {
+  try {
+    const teacher = await Teacher.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: { visibilityStatus: 'visible' },
+        $unset: { hiddenAt: 1, hiddenBy: 1, hiddenReason: 1 }
+      },
+      { new: true }
+    );
+    if (!teacher) return res.status(404).json({ message: 'Teacher not found' });
+    res.json(teacher);
+  } catch (error) {
+    res.status(500).json({ message: 'Error unhiding teacher', error: error.message });
   }
 });
 

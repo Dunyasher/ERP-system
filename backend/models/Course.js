@@ -61,6 +61,10 @@ const courseSchema = new mongoose.Schema({
       default: true
     }
   }],
+  durationInMonths: {
+    type: Number,
+    default: null // null means ongoing/continuous. A number (e.g. 2) means short-course.
+  },
   duration: {
     value: Number,
     unit: {
@@ -70,6 +74,11 @@ const courseSchema = new mongoose.Schema({
     }
   },
   fee: {
+    type: {
+      type: String,
+      enum: ['monthly', 'one_time'],
+      default: 'monthly'
+    },
     amount: {
       type: Number,
       required: true
@@ -99,7 +108,18 @@ const courseSchema = new mongoose.Schema({
     metaTitle: String,
     metaDescription: String,
     keywords: [String]
-  }
+  },
+  visibilityStatus: {
+    type: String,
+    enum: ['visible', 'hidden'],
+    default: 'visible'
+  },
+  hiddenAt: Date,
+  hiddenBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  hiddenReason: String
 }, {
   timestamps: true
 });

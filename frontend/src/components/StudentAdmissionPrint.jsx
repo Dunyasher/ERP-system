@@ -162,18 +162,7 @@ const StudentAdmissionPrint = ({ student, onClose }) => {
                 {student.parentInfo?.fatherPhone || 'N/A'}
               </p>
             </div>
-            <div>
-              <p className="text-sm text-gray-600">Mother's Name:</p>
-              <p className="font-semibold text-gray-900">
-                {student.parentInfo?.motherName || 'N/A'}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-600">Mother's Phone:</p>
-              <p className="font-semibold text-gray-900">
-                {student.parentInfo?.motherPhone || 'N/A'}
-              </p>
-            </div>
+
             <div>
               <p className="text-sm text-gray-600">Guardian Name:</p>
               <p className="font-semibold text-gray-900">

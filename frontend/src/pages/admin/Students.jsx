@@ -1321,36 +1321,7 @@ const Students = () => {
                         placeholder="Enter father's phone number"
                       />
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Mother's Name
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.parentInfo.motherName}
-                        onChange={(e) => setFormData({
-                          ...formData,
-                          parentInfo: { ...formData.parentInfo, motherName: e.target.value }
-                        })}
-                        className="input-field"
-                        placeholder="Enter mother's name"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Mother's Phone
-                      </label>
-                      <input
-                        type="tel"
-                        value={formData.parentInfo.motherPhone}
-                        onChange={(e) => setFormData({
-                          ...formData,
-                          parentInfo: { ...formData.parentInfo, motherPhone: e.target.value }
-                        })}
-                        className="input-field"
-                        placeholder="Enter mother's phone"
-                      />
-                    </div>
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                         Guardian Name
