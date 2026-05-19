@@ -49,7 +49,7 @@ const Classes = () => {
     categoryId: '',
     status: ''
   });
-  const [sectionFilter, setSectionFilter] = useState('');
+
   const [editingScheduleIndex, setEditingScheduleIndex] = useState(null);
   const [selectedInstructorId, setSelectedInstructorId] = useState('');
   const [editingCategory, setEditingCategory] = useState(null);
@@ -204,15 +204,7 @@ const Classes = () => {
       );
     }
 
-    // Section filter (A, B, C, etc. - matches name containing section)
-    if (sectionFilter) {
-      result = result.filter(classItem => {
-        const name = (classItem.name || '').toLowerCase();
-        return name.includes(`- ${sectionFilter.toLowerCase()}`) || 
-               name.includes(` ${sectionFilter.toLowerCase()} `) ||
-               name.endsWith(` ${sectionFilter.toLowerCase()}`);
-      });
-    }
+
 
     // Apply search term
     if (searchTerm.trim()) {
@@ -226,7 +218,7 @@ const Classes = () => {
     }
 
     return result;
-  }, [classes, searchTerm, filters, sectionFilter]);
+  }, [classes, searchTerm, filters]);
 
   // Summary stats for sidebar
   const summaryStats = useMemo(() => {
@@ -1317,21 +1309,12 @@ const Classes = () => {
           onChange={(e) => setFilters({ ...filters, categoryId: e.target.value })}
           className="w-[250px] px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         >
-          <option value="">All Classes</option>
+          <option value="">Category</option>
           {allCategories.map((cat) => (
             <option key={cat._id} value={cat._id}>{cat.name}</option>
           ))}
         </select>
-        <select
-          value={sectionFilter}
-          onChange={(e) => setSectionFilter(e.target.value)}
-          className="w-[250px] px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-        >
-          <option value="">Section</option>
-          {['A', 'B', 'C', 'D', 'E'].map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
+
         <button
           onClick={() => { setEditingClass(null); setShowCreateClassForm(true); }}
           className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-colors shrink-0"

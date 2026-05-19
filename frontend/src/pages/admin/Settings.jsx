@@ -731,16 +731,7 @@ const Settings = () => {
           {/* General Settings Tab */}
           {activeTab === 'general' && (
             <div className="space-y-5 max-w-xl">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sidebar Option Name:</label>
-                <input
-                  type="text"
-                  value={generalSettings.sidebarOptionName}
-                  onChange={(e) => setGeneralSettings({ ...generalSettings, sidebarOptionName: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Sidebar Option"
-                />
-              </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">School Name:</label>
                 <input
@@ -855,41 +846,7 @@ const Settings = () => {
             </div>
           )}
 
-          {/* Sidebar Option Tab */}
-          {activeTab === 'sidebar-option' && (
-            <div className="space-y-5 max-w-xl">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{generalSettings.sidebarOptionName || 'Sidebar Option'}</h2>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Toggle sidebar page visibility for the section items below.</p>
-              </div>
-              {['Dashboard', 'Students', 'Teachers', 'Classes', 'Attendance', 'Messages'].map((itemName) => (
-                <div key={itemName} className="flex items-center justify-between gap-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700">
-                  <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">{itemName}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Show or hide {itemName} in the sidebar.</p>
-                  </div>
-                  <label className="inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={sidebarVisibilitySettings[itemName] ?? true}
-                      onChange={() => setSidebarVisibilitySettings(prev => ({
-                        ...prev,
-                        [itemName]: !prev[itemName]
-                      }))}
-                      className="h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                  </label>
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={saveSidebarVisibilitySettings}
-                className="w-full px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
-              >
-                Save Sidebar Option Visibility
-              </button>
-            </div>
-          )}
+
 
           {/* Academic Settings Tab */}
           {activeTab === 'academic' && (
