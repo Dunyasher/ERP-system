@@ -97,8 +97,8 @@ const monthlyFeeDueSchema = new mongoose.Schema({
 // Compound index to prevent duplicate monthly fee generation per student
 monthlyFeeDueSchema.index({ studentId: 1, month: 1, year: 1 }, { unique: true });
 
-// Pre-save calculation
-monthlyFeeDueSchema.pre('save', async function(next) {
+// Pre-validate calculation
+monthlyFeeDueSchema.pre('validate', async function(next) {
   if (!this.dueNo) {
     try {
       this.dueNo = await generateSerialNumber('MDUE');

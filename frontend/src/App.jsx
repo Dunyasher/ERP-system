@@ -137,6 +137,7 @@ function AppRoutes() {
         <Route path="/admin/categories" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><Categories /></Suspense></ProtectedRoute>} />
         <Route path="/admin/institute-types" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><InstituteTypes /></Suspense></ProtectedRoute>} />
         <Route path="/admin/fee-settings" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><FeeSettings /></Suspense></ProtectedRoute>} />
+        <Route path="/admin/settings/sidebar-option" element={<ProtectedRoute allowedRoles={['admin', 'super_admin']}><Suspense fallback={<RouteLoader />}><Settings /></Suspense></ProtectedRoute>} />
         <Route path="/admin/attendance" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'teacher']}><Suspense fallback={<RouteLoader />}><ManageAttendance /></Suspense></ProtectedRoute>} />
         <Route path="/admin/attendance/manual" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'teacher']}><Suspense fallback={<RouteLoader />}><ManualAttendance /></Suspense></ProtectedRoute>} />
         <Route path="/admin/attendance/staff" element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'teacher']}><Suspense fallback={<RouteLoader />}><StaffAttendance /></Suspense></ProtectedRoute>} />

@@ -42,6 +42,74 @@ const Layout = () => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [openSubmenus, setOpenSubmenus] = useState({});
+  const [sidebarVisibility, setSidebarVisibility] = useState(() => {
+    const stored = typeof window !== 'undefined' ? window.localStorage.getItem('sidebarVisibility') : null;
+    return stored
+      ? JSON.parse(stored)
+      : {
+          Dashboard: true,
+          Students: true,
+          Teachers: true,
+          Classes: true,
+          Messages: true,
+        };
+  });
+
+  const getSidebarOptionLabel = () => {
+    try {
+      const gs = localStorage.getItem('adminGeneralSettings');
+      if (gs) {
+        const parsed = JSON.parse(gs);
+        return parsed?.sidebarOptionName?.trim() || null;
+      }
+    } catch (e) {}
+    return null;
+  };
+
+  const [sidebarOptionLabel, setSidebarOptionLabel] = useState(getSidebarOptionLabel);
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('sidebarVisibility', JSON.stringify(sidebarVisibility));
+    }
+  }, [sidebarVisibility]);
+
+  useEffect(() => {
+    const handleSidebarVisibilityUpdate = () => {
+      if (typeof window !== 'undefined') {
+        const stored = window.localStorage.getItem('sidebarVisibility');
+        if (stored) {
+          try {
+            setSidebarVisibility(JSON.parse(stored));
+          } catch (error) {
+            console.error('Failed to parse sidebar visibility settings', error);
+          }
+        }
+      }
+    };
+
+    const handleSidebarConfigUpdate = () => {
+      setSidebarOptionLabel(getSidebarOptionLabel());
+    };
+
+    window.addEventListener('sidebarVisibilityUpdated', handleSidebarVisibilityUpdate);
+    window.addEventListener('sidebarConfigUpdated', handleSidebarConfigUpdate);
+    return () => window.removeEventListener('sidebarVisibilityUpdated', handleSidebarVisibilityUpdate);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const stored = window.localStorage.getItem('sidebarVisibility');
+      if (stored) {
+        try {
+          setSidebarVisibility(JSON.parse(stored));
+        } catch (error) {
+          console.error('Failed to parse sidebar visibility settings', error);
+        }
+      }
+    }
+  }, [location.pathname]);
+
+
 
   // Define submenus (Settings has submenu with Institute)
   const submenus = {
@@ -49,6 +117,7 @@ const Layout = () => {
       { name: 'General Settings', path: '/admin/settings', icon: Settings },
       { name: 'Fee Settings', path: '/admin/fee-settings', icon: DollarSign },
       { name: 'Institute Types', path: '/admin/institute-types', icon: School },
+      ...(sidebarOptionLabel ? [{ name: sidebarOptionLabel, path: '/admin/settings/sidebar-option', icon: FileText }] : []),
     ],
   };
 
@@ -104,6 +173,8 @@ const Layout = () => {
     : user?.role === 'accountant'
     ? accountantMenu
     : studentMenu;
+
+  const visibleMenu = menu.filter(item => sidebarVisibility[item.name] !== false);
 
   const { data: unreadNotif } = useQuery({
     queryKey: ['unreadNotifications'],
@@ -178,7 +249,7 @@ const Layout = () => {
 
           <nav className="flex-1 overflow-y-auto pt-4">
             <ul className="py-2">
-              {menu.map((item) => {
+              {visibleMenu.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.path || location.pathname.startsWith(item.path + '/');
                 const isSubmenuOpen = openSubmenus[item.name];

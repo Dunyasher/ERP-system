@@ -26,7 +26,7 @@ const FeeSettings = () => {
   });
 
   const [dues, setDues] = useState([]);
-  const [duesFilter, setDuesFilter] = useState({ month: new Date().getMonth() + 1, year: new Date().getFullYear(), visibility: 'visible', search: '' });
+  const [duesFilter, setDuesFilter] = useState({ month: new Date().getMonth() + 1, year: new Date().getFullYear(), visibility: 'visible', instituteType: 'all', search: '' });
   const [logs, setLogs] = useState([]);
   const [stats, setStats] = useState(null);
 
@@ -305,32 +305,55 @@ const FeeSettings = () => {
   };
 
   const filteredDuesList = dues.filter(d => {
+    if (duesFilter.instituteType && duesFilter.instituteType !== 'all') {
+      const instituteType = d.studentId?.academicInfo?.instituteType?.toLowerCase() || 'unknown';
+      if (instituteType !== duesFilter.instituteType.toLowerCase()) return false;
+    }
     if (!duesFilter.search) return true;
     const name = d.studentId?.personalInfo?.fullName?.toLowerCase() || '';
     const roll = d.studentId?.rollNo?.toLowerCase() || d.studentId?.srNo?.toLowerCase() || '';
     return name.includes(duesFilter.search.toLowerCase()) || roll.includes(duesFilter.search.toLowerCase());
   });
 
+  const instituteTypeOptions = [
+    { value: 'all', label: 'All Institutes' },
+    { value: 'academy', label: 'Academy' },
+    { value: 'school', label: 'School' },
+    { value: 'college', label: 'College' }
+  ];
+
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-blue-900 via-indigo-900 to-purple-900 p-8 rounded-2xl text-white shadow-xl">
-        <div className="space-y-2">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-8 rounded-2xl text-gray-900 shadow-xl border border-gray-200">
+        <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <span className="p-2.5 bg-white/10 rounded-xl backdrop-blur-md border border-white/20">
-              <DollarSign className="w-8 h-8 text-blue-300" />
+            <span className="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100">
+              <DollarSign className="w-8 h-8 text-emerald-600" />
             </span>
             <div>
               <h1 className="text-3xl font-extrabold tracking-tight">Automatic Monthly Billing System</h1>
-              <p className="text-blue-200 text-sm max-w-xl">Configure automated billing cycles, manage monthly dues, process carry-forward balances, and view financial logs.</p>
+              <p className="text-gray-600 text-sm max-w-xl">Configure automated billing cycles, manage monthly dues, process carry-forward balances, and view financial logs.</p>
             </div>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <label className="text-sm font-semibold text-gray-700">Institute Type</label>
+            <select
+              value={duesFilter.instituteType}
+              onChange={(e) => setDuesFilter(prev => ({ ...prev, instituteType: e.target.value }))}
+              className="w-full sm:w-auto px-4 py-2 rounded-xl border border-gray-300 bg-white text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            >
+              {instituteTypeOptions.map(option => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
           </div>
         </div>
         <div className="flex items-center gap-3">
           <button
             onClick={handleRunAutoGenerate}
             disabled={actionLoading}
-            className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold rounded-xl shadow-lg flex items-center gap-2.5 transition-all transform hover:scale-105 disabled:opacity-50"
+            className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg flex items-center gap-2.5 transition-all transform hover:scale-105 disabled:opacity-50"
           >
             {actionLoading ? <RefreshCw className="w-5 h-5 animate-spin" /> : <PlayCircle className="w-5 h-5" />}
             Run Auto-Generate Now
@@ -349,11 +372,11 @@ const FeeSettings = () => {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-gray-200 dark:border-gray-800 gap-2 bg-white dark:bg-gray-900 p-2 rounded-xl shadow-sm">
+      <div className="flex gap-2 p-2">
         <button
           onClick={() => setActiveTab('settings')}
           className={`flex items-center gap-2 px-5 py-3 rounded-lg font-semibold text-sm transition-all ${
-            activeTab === 'settings' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'
+            activeTab === 'settings' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           <SettingsIcon className="w-4 h-4" />
@@ -362,7 +385,7 @@ const FeeSettings = () => {
         <button
           onClick={() => setActiveTab('dues')}
           className={`flex items-center gap-2 px-5 py-3 rounded-lg font-semibold text-sm transition-all ${
-            activeTab === 'dues' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'
+            activeTab === 'dues' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           <Calendar className="w-4 h-4" />
@@ -371,7 +394,7 @@ const FeeSettings = () => {
         <button
           onClick={() => setActiveTab('logs')}
           className={`flex items-center gap-2 px-5 py-3 rounded-lg font-semibold text-sm transition-all ${
-            activeTab === 'logs' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'
+            activeTab === 'logs' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           <FileText className="w-4 h-4" />
@@ -380,7 +403,7 @@ const FeeSettings = () => {
         <button
           onClick={() => setActiveTab('reports')}
           className={`flex items-center gap-2 px-5 py-3 rounded-lg font-semibold text-sm transition-all ${
-            activeTab === 'reports' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800'
+            activeTab === 'reports' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           <DollarSign className="w-4 h-4" />
@@ -390,10 +413,10 @@ const FeeSettings = () => {
 
       {/* Tab Content 1: Settings */}
       {activeTab === 'settings' && (
-        <form onSubmit={handleSaveSettings} className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100 dark:border-gray-800">
-          <div className="flex items-center justify-between pb-6 border-b border-gray-100 dark:border-gray-800">
+        <form onSubmit={handleSaveSettings} className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
+          <div className="flex items-center justify-between pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white">General Fee System Configuration</h2>
+              <h2 className="text-xl font-bold text-gray-900">General Fee System Configuration</h2>
               <p className="text-gray-500 text-sm">Define baseline charges and scheduling for automatic billing cycles.</p>
             </div>
             <div className="flex items-center gap-3">
@@ -405,7 +428,7 @@ const FeeSettings = () => {
                   className="sr-only peer"
                 />
                 <div className="w-14 h-7 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-emerald-600"></div>
-                <span className="ml-3 font-bold text-gray-700 dark:text-gray-200">
+                <span className="ml-3 font-bold text-gray-700">
                   {settings.isAutoGenerationEnabled ? 'Auto-Generation Active' : 'Auto-Generation Disabled'}
                 </span>
               </label>
@@ -414,13 +437,13 @@ const FeeSettings = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Monthly Billing Trigger Date</label>
+              <label className="block text-sm font-semibold text-gray-700">Monthly Billing Trigger Date</label>
               <div className="relative">
                 <Calendar className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <select
                   value={settings.autoGenerationDate}
                   onChange={(e) => setSettings({ ...settings, autoGenerationDate: parseInt(e.target.value) })}
-                  className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 font-semibold focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-12 pr-4 py-3 bg-white rounded-xl border border-gray-200 font-semibold focus:ring-2 focus:ring-blue-500"
                 >
                   {[...Array(28)].map((_, i) => (
                     <option key={i + 1} value={i + 1}>Every month on the {i + 1}{i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'} date</option>
@@ -431,89 +454,75 @@ const FeeSettings = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Default Monthly Tuition Fee</label>
+              <label className="block text-sm font-semibold text-gray-700">Default Exam Fee</label>
               <div className="relative">
-                <DollarSign className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
-                <input
-                  type="number"
-                  value={settings.defaultMonthlyFee}
-                  onChange={(e) => setSettings({ ...settings, defaultMonthlyFee: parseFloat(e.target.value) || 0 })}
-                  className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 font-semibold focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <p className="text-xs text-gray-500">Standard monthly amount applied if no class/student override exists.</p>
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Default Exam Fee</label>
-              <div className="relative">
-                <DollarSign className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
+                <DollarSign className="absolute left-4 top-3.5 w-5 h-5 text-emerald-500" />
                 <input
                   type="number"
                   value={settings.defaultExamFee}
                   onChange={(e) => setSettings({ ...settings, defaultExamFee: parseFloat(e.target.value) || 0 })}
-                  className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 font-semibold focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-12 pr-4 py-3 bg-white rounded-xl border border-gray-200 font-semibold focus:ring-2 focus:ring-blue-500"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Default Transport Fee</label>
+              <label className="block text-sm font-semibold text-gray-700">Default Transport Fee</label>
               <div className="relative">
-                <DollarSign className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
+                <DollarSign className="absolute left-4 top-3.5 w-5 h-5 text-emerald-500" />
                 <input
                   type="number"
                   value={settings.defaultTransportFee}
                   onChange={(e) => setSettings({ ...settings, defaultTransportFee: parseFloat(e.target.value) || 0 })}
-                  className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 font-semibold focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-12 pr-4 py-3 bg-white rounded-xl border border-gray-200 font-semibold focus:ring-2 focus:ring-blue-500"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Fine Charges (Per Overdue Cycle)</label>
+              <label className="block text-sm font-semibold text-gray-700">Fine Charges (Per Overdue Cycle)</label>
               <div className="relative">
-                <DollarSign className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
+                <DollarSign className="absolute left-4 top-3.5 w-5 h-5 text-emerald-500" />
                 <input
                   type="number"
                   value={settings.defaultFineCharges}
                   onChange={(e) => setSettings({ ...settings, defaultFineCharges: parseFloat(e.target.value) || 0 })}
-                  className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 font-semibold focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-12 pr-4 py-3 bg-white rounded-xl border border-gray-200 font-semibold focus:ring-2 focus:ring-blue-500"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Annual Registration Fee</label>
+              <label className="block text-sm font-semibold text-gray-700">Annual Registration Fee</label>
               <div className="relative">
-                <DollarSign className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
+                <DollarSign className="absolute left-4 top-3.5 w-5 h-5 text-emerald-500" />
                 <input
                   type="number"
                   value={settings.defaultAnnualFee}
                   onChange={(e) => setSettings({ ...settings, defaultAnnualFee: parseFloat(e.target.value) || 0 })}
-                  className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 font-semibold focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-12 pr-4 py-3 bg-white rounded-xl border border-gray-200 font-semibold focus:ring-2 focus:ring-blue-500"
                 />
               </div>
             </div>
           </div>
 
-          <div className="pt-8 border-t border-gray-100 dark:border-gray-800">
+          <div className="pt-8 border-t border-gray-100">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
               <div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">Class-Specific Fee Overrides</h3>
+                <h3 className="text-xl font-bold text-gray-900">Class-Specific Fee Overrides</h3>
                 <p className="text-sm text-gray-500">Configure custom fee structures for different classes (e.g. 5th Class vs 10th Class).</p>
               </div>
             </div>
 
             {/* Class Override Form */}
-            <div className="bg-gray-50 dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 mb-8">
+            <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 mb-8">
               <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
                 <div className="space-y-2 md:col-span-1">
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Select Class *</label>
+                  <label className="block text-xs font-bold text-gray-700">Select Class *</label>
                   <select
                     value={selectedCourseId}
                     onChange={(e) => setSelectedCourseId(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 font-semibold focus:ring-2 focus:ring-blue-500 text-sm"
+                    className="w-full px-4 py-2.5 bg-white rounded-xl border border-gray-200 font-semibold focus:ring-2 focus:ring-blue-500 text-sm"
                   >
                     <option value="">-- Choose Class --</option>
                     {coursesList.map(c => (
@@ -522,38 +531,38 @@ const FeeSettings = () => {
                   </select>
                 </div>
                 <div className="space-y-2 md:col-span-1">
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Monthly Tuition</label>
+                  <label className="block text-xs font-bold text-gray-700">Monthly Tuition</label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                     <input
                       type="number" placeholder="Default"
                       value={classOverrideForm.monthlyFee}
                       onChange={(e) => setClassOverrideForm({ ...classOverrideForm, monthlyFee: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 text-sm font-semibold"
+                      className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border border-gray-200 text-sm font-semibold"
                     />
                   </div>
                 </div>
                 <div className="space-y-2 md:col-span-1">
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Exam Fee</label>
+                  <label className="block text-xs font-bold text-gray-700">Exam Fee</label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                     <input
                       type="number" placeholder="Default"
                       value={classOverrideForm.examFee}
                       onChange={(e) => setClassOverrideForm({ ...classOverrideForm, examFee: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 text-sm font-semibold"
+                      className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border border-gray-200 text-sm font-semibold"
                     />
                   </div>
                 </div>
                 <div className="space-y-2 md:col-span-1">
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Transport Fee</label>
+                  <label className="block text-xs font-bold text-gray-700">Transport Fee</label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                     <input
                       type="number" placeholder="Default"
                       value={classOverrideForm.transportFee}
                       onChange={(e) => setClassOverrideForm({ ...classOverrideForm, transportFee: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 text-sm font-semibold"
+                      className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border border-gray-200 text-sm font-semibold"
                     />
                   </div>
                 </div>
@@ -569,9 +578,9 @@ const FeeSettings = () => {
               </div>
             </div>
             {settings.classOverrides && settings.classOverrides.length > 0 ? (
-              <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-                <table className="w-full text-left border-collapse bg-white dark:bg-gray-900">
-                  <thead className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase">
+              <div className="overflow-x-auto rounded-xl border border-gray-200">
+                <table className="w-full text-left border-collapse bg-white">
+                  <thead className="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-500 uppercase">
                     <tr>
                       <th className="py-3 px-4">Class / Course Name</th>
                       <th className="py-3 px-4 text-right">Monthly Fee</th>
@@ -580,9 +589,9 @@ const FeeSettings = () => {
                       <th className="py-3 px-4 text-right">Annual Fee</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm font-semibold">
+                  <tbody className="divide-y divide-gray-100 text-sm font-semibold">
                     {settings.classOverrides.map((override, idx) => (
-                      <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                      <tr key={idx} className="hover:bg-gray-50:bg-gray-800/50">
                         <td className="py-3 px-4 text-blue-600">{override.courseId?.name || 'Unknown Class'}</td>
                         <td className="py-3 px-4 text-right">Rs. {override.monthlyFee ?? '-'}</td>
                         <td className="py-3 px-4 text-right">Rs. {override.examFee ?? '-'}</td>
@@ -594,29 +603,29 @@ const FeeSettings = () => {
                 </table>
               </div>
             ) : (
-              <div className="p-6 bg-gray-50 dark:bg-gray-800/50 rounded-xl text-center text-gray-500 text-sm font-semibold">
+              <div className="p-6 bg-gray-50 rounded-xl text-center text-gray-500 text-sm font-semibold">
                 No specific class overrides added yet. All classes follow default fees.
               </div>
             )}
           </div>
 
-          <div className="pt-8 border-t border-gray-100 dark:border-gray-800">
+          <div className="pt-8 border-t border-gray-100">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
               <div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">Student-Specific Fee Overrides</h3>
+                <h3 className="text-xl font-bold text-gray-900">Student-Specific Fee Overrides</h3>
                 <p className="text-sm text-gray-500">Add custom fee rules, discounts, or scholarships for specific students.</p>
               </div>
             </div>
 
             {/* Student Override Form */}
-            <div className="bg-gray-50 dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 mb-8">
+            <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 mb-8">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <div className="space-y-2 md:col-span-1">
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Select Student *</label>
+                  <label className="block text-xs font-bold text-gray-700">Select Student *</label>
                   <select
                     value={selectedStudentId}
                     onChange={(e) => setSelectedStudentId(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 font-semibold focus:ring-2 focus:ring-blue-500 text-sm"
+                    className="w-full px-4 py-2.5 bg-white rounded-xl border border-gray-200 font-semibold focus:ring-2 focus:ring-blue-500 text-sm"
                   >
                     <option value="">-- Choose Student --</option>
                     {studentsList.map(s => (
@@ -625,26 +634,26 @@ const FeeSettings = () => {
                   </select>
                 </div>
                 <div className="space-y-2 md:col-span-1">
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Custom Monthly Fee</label>
+                  <label className="block text-xs font-bold text-gray-700">Custom Monthly Fee</label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                     <input
                       type="number" placeholder="Leave blank to use class default"
                       value={studentOverrideForm.monthlyFee}
                       onChange={(e) => setStudentOverrideForm({ ...studentOverrideForm, monthlyFee: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 text-sm font-semibold"
+                      className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border border-gray-200 text-sm font-semibold"
                     />
                   </div>
                 </div>
                 <div className="space-y-2 md:col-span-1">
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Monthly Discount Amount</label>
+                  <label className="block text-xs font-bold text-gray-700">Monthly Discount Amount</label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                     <input
                       type="number" placeholder="Fixed amount"
                       value={studentOverrideForm.discountAmount}
                       onChange={(e) => setStudentOverrideForm({ ...studentOverrideForm, discountAmount: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 text-sm font-semibold text-emerald-600"
+                      className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border border-gray-200 text-sm font-semibold text-emerald-600"
                     />
                   </div>
                 </div>
@@ -661,9 +670,9 @@ const FeeSettings = () => {
             </div>
 
             {settings.studentOverrides && settings.studentOverrides.length > 0 ? (
-              <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-                <table className="w-full text-left border-collapse bg-white dark:bg-gray-900">
-                  <thead className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-500 uppercase">
+              <div className="overflow-x-auto rounded-xl border border-gray-200">
+                <table className="w-full text-left border-collapse bg-white">
+                  <thead className="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-500 uppercase">
                     <tr>
                       <th className="py-3 px-4">Student Name & Roll</th>
                       <th className="py-3 px-4 text-right">Custom Monthly Fee</th>
@@ -671,9 +680,9 @@ const FeeSettings = () => {
                       <th className="py-3 px-4 text-right">Scholarship %</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm font-semibold">
+                  <tbody className="divide-y divide-gray-100 text-sm font-semibold">
                     {settings.studentOverrides.map((override, idx) => (
-                      <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                      <tr key={idx} className="hover:bg-gray-50:bg-gray-800/50">
                         <td className="py-3 px-4 text-purple-600">
                           {override.studentId?.personalInfo?.fullName || 'Unknown'} 
                           <span className="text-gray-400 text-xs ml-2">(Roll: {override.studentId?.rollNo || override.studentId?.srNo})</span>
@@ -687,14 +696,14 @@ const FeeSettings = () => {
                 </table>
               </div>
             ) : (
-              <div className="p-6 bg-gray-50 dark:bg-gray-800/50 rounded-xl text-center text-gray-500 text-sm font-semibold">
+              <div className="p-6 bg-gray-50 rounded-xl text-center text-gray-500 text-sm font-semibold">
                 No specific student overrides added yet. All students follow class fees.
               </div>
             )}
           </div>
 
 
-          <div className="pt-6 border-t border-gray-100 dark:border-gray-800 flex justify-end">
+          <div className="pt-6 border-t border-gray-100 flex justify-end">
             <button
               type="submit"
               disabled={saving}
@@ -709,10 +718,10 @@ const FeeSettings = () => {
 
       {/* Tab Content 2: Monthly Dues Manager */}
       {activeTab === 'dues' && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-8 space-y-6 border border-gray-100 dark:border-gray-800">
-          <div className="flex flex-col md:flex-row justify-between gap-4 pb-6 border-b border-gray-100 dark:border-gray-800">
+        <div className="bg-white rounded-2xl shadow-xl p-8 space-y-6 border border-gray-100">
+          <div className="flex flex-col md:flex-row justify-between gap-4 pb-6 border-b border-gray-100">
             <div className="flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 p-1.5 rounded-xl">
+              <div className="flex items-center gap-2 bg-gray-100 p-1.5 rounded-xl">
                 <select
                   value={duesFilter.month}
                   onChange={(e) => setDuesFilter({ ...duesFilter, month: parseInt(e.target.value) })}
@@ -734,11 +743,11 @@ const FeeSettings = () => {
               </div>
 
               {/* Visibility Filter Tabs */}
-              <div className="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
+              <div className="flex bg-gray-100 p-1 rounded-xl">
                 <button
                   onClick={() => setDuesFilter({ ...duesFilter, visibility: 'visible' })}
                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    duesFilter.visibility === 'visible' ? 'bg-white dark:bg-gray-700 text-blue-600 shadow-sm' : 'text-gray-500'
+                    duesFilter.visibility === 'visible' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500'
                   }`}
                 >
                   Active Records
@@ -746,7 +755,7 @@ const FeeSettings = () => {
                 <button
                   onClick={() => setDuesFilter({ ...duesFilter, visibility: 'hidden' })}
                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    duesFilter.visibility === 'hidden' ? 'bg-white dark:bg-gray-700 text-red-600 shadow-sm' : 'text-gray-500'
+                    duesFilter.visibility === 'hidden' ? 'bg-white text-red-600 shadow-sm' : 'text-gray-500'
                   }`}
                 >
                   Hidden Records
@@ -754,7 +763,7 @@ const FeeSettings = () => {
                 <button
                   onClick={() => setDuesFilter({ ...duesFilter, visibility: 'all' })}
                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    duesFilter.visibility === 'all' ? 'bg-white dark:bg-gray-700 text-purple-600 shadow-sm' : 'text-gray-500'
+                    duesFilter.visibility === 'all' ? 'bg-white text-purple-600 shadow-sm' : 'text-gray-500'
                   }`}
                 >
                   All Records
@@ -768,7 +777,7 @@ const FeeSettings = () => {
                   placeholder="Search student / roll no..."
                   value={duesFilter.search}
                   onChange={(e) => setDuesFilter({ ...duesFilter, search: e.target.value })}
-                  className="pl-9 pr-4 py-2 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 text-sm focus:outline-none"
+                  className="pl-9 pr-4 py-2 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none"
                 />
               </div>
             </div>
@@ -787,14 +796,14 @@ const FeeSettings = () => {
           ) : filteredDuesList.length === 0 ? (
             <div className="py-16 text-center space-y-3">
               <FileText className="w-12 h-12 text-gray-300 mx-auto" />
-              <h3 className="text-lg font-bold text-gray-700 dark:text-gray-300">No Dues Found</h3>
+              <h3 className="text-lg font-bold text-gray-700">No Dues Found</h3>
               <p className="text-gray-400 text-sm max-w-sm mx-auto">No monthly fee records exist for the selected period or filter criteria. Click 'Run Auto-Generate Now' to populate dues.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-gray-100 dark:border-gray-800 text-xs font-bold text-gray-400 uppercase tracking-wider">
+                  <tr className="border-b border-gray-100 text-xs font-bold text-gray-400 uppercase tracking-wider">
                     <th className="py-4 px-4">Due No</th>
                     <th className="py-4 px-4">Student Info</th>
                     <th className="py-4 px-4 text-right">Fee Breakdown</th>
@@ -806,20 +815,20 @@ const FeeSettings = () => {
                     <th className="py-4 px-4 text-center">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+                <tbody className="divide-y divide-gray-100 text-sm">
                   {filteredDuesList.map(d => (
-                    <tr key={d._id} className={`hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors ${d.visibilityStatus === 'hidden' ? 'opacity-50 bg-gray-100/50 dark:bg-gray-800/30' : ''}`}>
-                      <td className="py-4 px-4 font-mono font-bold text-gray-600 dark:text-gray-300">
+                    <tr key={d._id} className={`hover:bg-gray-50/50:bg-gray-800/50 transition-colors ${d.visibilityStatus === 'hidden' ? 'opacity-50 bg-gray-100/50' : ''}`}>
+                      <td className="py-4 px-4 font-mono font-bold text-gray-600">
                         {d.dueNo}
                         {d.visibilityStatus === 'hidden' && (
                           <span className="ml-2 px-2 py-0.5 bg-red-100 text-red-700 rounded text-xs font-bold">Hidden</span>
                         )}
                       </td>
-                      <td className="py-4 px-4 font-semibold text-gray-900 dark:text-white">
+                      <td className="py-4 px-4 font-semibold text-gray-900">
                         <div>{d.studentId?.personalInfo?.fullName || 'N/A'}</div>
                         <div className="text-xs text-gray-400 font-mono">Roll: {d.studentId?.rollNo || d.studentId?.srNo}</div>
                       </td>
-                      <td className="py-4 px-4 text-right text-gray-600 dark:text-gray-300">
+                      <td className="py-4 px-4 text-right text-gray-600">
                         <div>Tuition: Rs. {d.monthlyFeeAmount || 0}</div>
                         {(d.examFeeAmount > 0 || d.transportFeeAmount > 0) && (
                           <div className="text-xs text-gray-400">Exam: {d.examFeeAmount} | Trans: {d.transportFeeAmount}</div>
@@ -873,8 +882,8 @@ const FeeSettings = () => {
 
       {/* Tab Content 3: Auto-Generation Logs */}
       {activeTab === 'logs' && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-8 space-y-6 border border-gray-100 dark:border-gray-800">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white pb-4 border-b border-gray-100 dark:border-gray-800">System Audit & Generation Logs</h2>
+        <div className="bg-white rounded-2xl shadow-xl p-8 space-y-6 border border-gray-100">
+          <h2 className="text-xl font-bold text-gray-900 pb-4 border-b border-gray-100">System Audit & Generation Logs</h2>
           {loading ? (
             <div className="py-12 text-center text-gray-500">Loading logs...</div>
           ) : logs.length === 0 ? (
@@ -882,14 +891,14 @@ const FeeSettings = () => {
           ) : (
             <div className="space-y-4">
               {logs.map(log => (
-                <div key={log._id} className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30 space-y-3">
+                <div key={log._id} className="p-6 rounded-2xl border border-gray-100 bg-gray-50/50 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                       <span className={`p-2 rounded-xl ${log.status === 'success' ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
                         {log.status === 'success' ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
                       </span>
                       <div>
-                        <div className="font-bold text-gray-900 dark:text-white">Batch Auto-Generation: Month {log.month}/{log.year}</div>
+                        <div className="font-bold text-gray-900">Batch Auto-Generation: Month {log.month}/{log.year}</div>
                         <div className="text-xs text-gray-500">Triggered via {log.triggeredBy.toUpperCase()} | Date: {new Date(log.runDate).toLocaleString()}</div>
                       </div>
                     </div>
@@ -898,7 +907,7 @@ const FeeSettings = () => {
                       <div>Total Generated: <span className="text-emerald-600">Rs. {log.totalGeneratedAmount}</span></div>
                     </div>
                   </div>
-                  <div className="text-xs bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-800 font-mono text-gray-600 dark:text-gray-300 space-y-1">
+                  <div className="text-xs bg-white p-4 rounded-xl border border-gray-200 font-mono text-gray-600 space-y-1">
                     {log.details?.map((detail, idx) => <div key={idx}>• {detail}</div>)}
                   </div>
                 </div>
@@ -942,12 +951,12 @@ const FeeSettings = () => {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-8 border border-gray-100 dark:border-gray-800 space-y-6">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white pb-4 border-b border-gray-100 dark:border-gray-800">Pending Fee Defaulters List</h2>
+          <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100 space-y-6">
+            <h2 className="text-xl font-bold text-gray-900 pb-4 border-b border-gray-100">Pending Fee Defaulters List</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-gray-100 dark:border-gray-800 text-xs font-bold text-gray-400 uppercase tracking-wider">
+                  <tr className="border-b border-gray-100 text-xs font-bold text-gray-400 uppercase tracking-wider">
                     <th className="py-3 px-4">Due No</th>
                     <th className="py-3 px-4">Student</th>
                     <th className="py-3 px-4">Billing Month</th>
@@ -956,11 +965,11 @@ const FeeSettings = () => {
                     <th className="py-3 px-4 text-center">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm font-semibold">
+                <tbody className="divide-y divide-gray-100 text-sm font-semibold">
                   {stats.pendingStudents?.map(s => (
-                    <tr key={s.dueId} className="hover:bg-gray-50 dark:hover:bg-gray-800">
-                      <td className="py-4 px-4 font-mono font-bold text-gray-600 dark:text-gray-300">{s.dueNo}</td>
-                      <td className="py-4 px-4 text-gray-900 dark:text-white">
+                    <tr key={s.dueId} className="hover:bg-gray-50:bg-gray-800">
+                      <td className="py-4 px-4 font-mono font-bold text-gray-600">{s.dueNo}</td>
+                      <td className="py-4 px-4 text-gray-900">
                         <div>{s.studentName}</div>
                         <div className="text-xs text-gray-400 font-mono">Roll: {s.rollNo}</div>
                       </td>
@@ -982,19 +991,19 @@ const FeeSettings = () => {
       {/* Modal 1: Create Manual Due */}
       {showManualDueModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-2xl w-full p-8 border border-gray-100 dark:border-gray-800 space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-4 border-b border-gray-100 dark:border-gray-800">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Add Manual Due & Extra Charges</h2>
+          <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-8 border border-gray-100 space-y-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-4 border-b border-gray-100">
+              <h2 className="text-2xl font-bold text-gray-900">Add Manual Due & Extra Charges</h2>
               <button onClick={() => setShowManualDueModal(false)} className="text-gray-400 hover:text-gray-600 font-extrabold text-2xl">&times;</button>
             </div>
             <form onSubmit={handleCreateManualDue} className="space-y-6">
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Select Active Student *</label>
+                <label className="block text-sm font-semibold text-gray-700">Select Active Student *</label>
                 <select
                   required
                   value={manualDueForm.studentId}
                   onChange={(e) => setManualDueForm({ ...manualDueForm, studentId: e.target.value })}
-                  className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 font-semibold focus:ring-2 focus:ring-blue-500"
+                  className="w-full p-3 bg-gray-50 rounded-xl border border-gray-200 font-semibold focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="">-- Choose Student --</option>
                   {studentsList.map(s => (
@@ -1010,7 +1019,7 @@ const FeeSettings = () => {
                     type="number" min="1" max="12" required
                     value={manualDueForm.month}
                     onChange={(e) => setManualDueForm({ ...manualDueForm, month: parseInt(e.target.value) })}
-                    className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border"
+                    className="w-full p-3 bg-gray-50 rounded-xl border"
                   />
                 </div>
                 <div className="space-y-2">
@@ -1019,7 +1028,7 @@ const FeeSettings = () => {
                     type="number" required
                     value={manualDueForm.year}
                     onChange={(e) => setManualDueForm({ ...manualDueForm, year: parseInt(e.target.value) })}
-                    className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border"
+                    className="w-full p-3 bg-gray-50 rounded-xl border"
                   />
                 </div>
               </div>
@@ -1031,7 +1040,7 @@ const FeeSettings = () => {
                     type="number" required
                     value={manualDueForm.monthlyFeeAmount}
                     onChange={(e) => setManualDueForm({ ...manualDueForm, monthlyFeeAmount: parseFloat(e.target.value) || 0 })}
-                    className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border font-bold text-blue-600"
+                    className="w-full p-3 bg-gray-50 rounded-xl border font-bold text-blue-600"
                   />
                 </div>
                 <div className="space-y-2">
@@ -1040,7 +1049,7 @@ const FeeSettings = () => {
                     type="number"
                     value={manualDueForm.extraChargesAmount}
                     onChange={(e) => setManualDueForm({ ...manualDueForm, extraChargesAmount: parseFloat(e.target.value) || 0 })}
-                    className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border font-bold text-purple-600"
+                    className="w-full p-3 bg-gray-50 rounded-xl border font-bold text-purple-600"
                   />
                 </div>
               </div>
@@ -1051,7 +1060,7 @@ const FeeSettings = () => {
                   type="text" placeholder="e.g. Lab breakage fee, late library book"
                   value={manualDueForm.extraChargesNote}
                   onChange={(e) => setManualDueForm({ ...manualDueForm, extraChargesNote: e.target.value })}
-                  className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border"
+                  className="w-full p-3 bg-gray-50 rounded-xl border"
                 />
               </div>
 
@@ -1062,7 +1071,7 @@ const FeeSettings = () => {
                     type="number"
                     value={manualDueForm.discountAmount}
                     onChange={(e) => setManualDueForm({ ...manualDueForm, discountAmount: parseFloat(e.target.value) || 0 })}
-                    className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border font-bold text-emerald-600"
+                    className="w-full p-3 bg-gray-50 rounded-xl border font-bold text-emerald-600"
                   />
                 </div>
                 <div className="space-y-2">
@@ -1071,13 +1080,13 @@ const FeeSettings = () => {
                     type="number"
                     value={manualDueForm.scholarshipAmount}
                     onChange={(e) => setManualDueForm({ ...manualDueForm, scholarshipAmount: parseFloat(e.target.value) || 0 })}
-                    className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border font-bold text-emerald-600"
+                    className="w-full p-3 bg-gray-50 rounded-xl border font-bold text-emerald-600"
                   />
                 </div>
               </div>
 
-              <div className="p-4 bg-blue-50 dark:bg-gray-800 rounded-2xl flex justify-between items-center text-lg font-extrabold">
-                <span className="text-blue-900 dark:text-blue-200">Total Calculated Payable:</span>
+              <div className="p-4 bg-blue-50 rounded-2xl flex justify-between items-center text-lg font-extrabold">
+                <span className="text-blue-900">Total Calculated Payable:</span>
                 <span className="text-blue-600 text-2xl">
                   Rs. {Math.max(0, (manualDueForm.monthlyFeeAmount + manualDueForm.extraChargesAmount) - (manualDueForm.discountAmount + manualDueForm.scholarshipAmount))}
                 </span>
@@ -1105,13 +1114,13 @@ const FeeSettings = () => {
       {/* Modal 2: Process Payment Modal */}
       {showPayModal && selectedDue && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-lg w-full p-8 border border-gray-100 dark:border-gray-800 space-y-6">
-            <div className="flex justify-between items-center pb-4 border-b border-gray-100 dark:border-gray-800">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Process Monthly Fee Payment</h2>
+          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-8 border border-gray-100 space-y-6">
+            <div className="flex justify-between items-center pb-4 border-b border-gray-100">
+              <h2 className="text-2xl font-bold text-gray-900">Process Monthly Fee Payment</h2>
               <button onClick={() => setShowPayModal(false)} className="text-gray-400 hover:text-gray-600 font-extrabold text-2xl">&times;</button>
             </div>
-            <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-2xl space-y-2">
-              <div className="text-sm font-semibold text-gray-500">Student: <span className="font-bold text-gray-900 dark:text-white">{selectedDue.studentId?.personalInfo?.fullName}</span></div>
+            <div className="p-4 bg-gray-50 rounded-2xl space-y-2">
+              <div className="text-sm font-semibold text-gray-500">Student: <span className="font-bold text-gray-900">{selectedDue.studentId?.personalInfo?.fullName}</span></div>
               <div className="text-sm font-semibold text-gray-500">Due #${selectedDue.dueNo} ({selectedDue.month}/{selectedDue.year})</div>
               <div className="text-xl font-extrabold text-red-600 pt-1">Remaining Balance: Rs. {selectedDue.remainingAmount}</div>
             </div>
@@ -1123,7 +1132,7 @@ const FeeSettings = () => {
                   placeholder={`Max: ${selectedDue.remainingAmount}`}
                   value={payForm.amountPaid}
                   onChange={(e) => setPayForm({ ...payForm, amountPaid: e.target.value })}
-                  className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border text-xl font-extrabold text-emerald-600 focus:ring-2 focus:ring-emerald-500"
+                  className="w-full p-3 bg-gray-50 rounded-xl border text-xl font-extrabold text-emerald-600 focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
               <div className="space-y-2">
@@ -1131,7 +1140,7 @@ const FeeSettings = () => {
                 <select
                   value={payForm.paymentMethod}
                   onChange={(e) => setPayForm({ ...payForm, paymentMethod: e.target.value })}
-                  className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border font-semibold focus:ring-2 focus:ring-emerald-500"
+                  className="w-full p-3 bg-gray-50 rounded-xl border font-semibold focus:ring-2 focus:ring-emerald-500"
                 >
                   <option value="cash">Cash</option>
                   <option value="bank_transfer">Bank Transfer</option>
@@ -1145,7 +1154,7 @@ const FeeSettings = () => {
                   type="text" placeholder="Transaction ref, bank slip no"
                   value={payForm.notes}
                   onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })}
-                  className="w-full p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border"
+                  className="w-full p-3 bg-gray-50 rounded-xl border"
                 />
               </div>
               <div className="flex justify-end gap-4 pt-4 border-t border-gray-100">

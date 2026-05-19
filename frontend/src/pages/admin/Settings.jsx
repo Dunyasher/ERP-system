@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -47,6 +48,7 @@ const loadGeneralSettings = () => {
   const y = new Date().getFullYear();
   return {
     schoolName: '',
+    sidebarOptionName: 'Sidebar Option',
     schoolAddress: '',
     academicYear: `${y - 1} - ${y}`,
     timeZone: 'America/New_York',
@@ -101,6 +103,22 @@ const loadAcademicSettings = () => {
     passPercentage: '50%',
     enableOnlineExams: true,
     enableClassPromotion: true
+  };
+};
+
+const SIDEBAR_VISIBILITY_KEY = 'sidebarVisibility';
+
+const loadSidebarVisibility = () => {
+  try {
+    const saved = localStorage.getItem(SIDEBAR_VISIBILITY_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return {
+    Dashboard: true,
+    Students: true,
+    Teachers: true,
+    Classes: true,
+    Messages: true
   };
 };
 
@@ -166,9 +184,13 @@ const Settings = () => {
   const [activeTab, setActiveTab] = useState('general');
   const [systemSubTab, setSystemSubTab] = useState('profile');
   const [generalSettings, setGeneralSettings] = useState(loadGeneralSettings);
+  const location = useLocation();
+  const navigate = useNavigate();
   const [academicSettings, setAcademicSettings] = useState(loadAcademicSettings);
   const [systemSettings, setSystemSettings] = useState(loadSystemSettings);
   const [formSettings, setFormSettings] = useState(loadStudentFormSettings);
+  const [sidebarVisibilitySettings, setSidebarVisibilitySettings] = useState(loadSidebarVisibility);
+  const [sidebarSettingsOpen, setSidebarSettingsOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -349,6 +371,12 @@ const Settings = () => {
       });
     }
   }, [currentUser]);
+
+  useEffect(() => {
+    if (location.pathname === '/admin/settings/sidebar-option') {
+      setActiveTab('sidebar-option');
+    }
+  }, [location.pathname]);
 
   // Update profile mutation
   const updateProfileMutation = useMutation({
@@ -614,9 +642,22 @@ const Settings = () => {
     }
   }, [currentUser]);
 
+  useEffect(() => {
+    if (location.pathname === '/admin/settings/sidebar-option') {
+      setActiveTab('sidebar-option');
+    }
+  }, [location.pathname]);
+
   const saveGeneralSettings = () => {
     localStorage.setItem(GENERAL_SETTINGS_KEY, JSON.stringify(generalSettings));
+    window.dispatchEvent(new Event('sidebarConfigUpdated'));
     toast.success('Settings saved successfully!');
+  };
+
+  const saveSidebarVisibilitySettings = () => {
+    localStorage.setItem(SIDEBAR_VISIBILITY_KEY, JSON.stringify(sidebarVisibilitySettings));
+    window.dispatchEvent(new Event('sidebarVisibilityUpdated'));
+    toast.success('Sidebar visibility settings saved successfully!');
   };
 
   const saveAcademicSettings = () => {
@@ -639,8 +680,18 @@ const Settings = () => {
     { id: 'academic', name: 'Academic Settings' },
     { id: 'form', name: 'Admission Form' },
     { id: 'system', name: 'System Settings' },
+    { id: 'sidebar-option', name: generalSettings.sidebarOptionName || 'Sidebar Option' },
     { id: 'notificationsettings', name: 'Notification Settings', badge: unreadCount.count > 0 ? unreadCount.count : null }
   ];
+
+  const handleTabClick = (tabId) => {
+    setActiveTab(tabId);
+    if (tabId === 'sidebar-option') {
+      navigate('/admin/settings/sidebar-option');
+    } else if (location.pathname === '/admin/settings/sidebar-option' && tabId !== 'sidebar-option') {
+      navigate('/admin/settings');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
@@ -656,7 +707,7 @@ const Settings = () => {
             {tabs.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleTabClick(tab.id)}
                 className={`
                   relative flex-1 flex items-center justify-center gap-2 px-4 py-4 text-sm font-medium transition-colors
                   ${activeTab === tab.id
@@ -681,6 +732,16 @@ const Settings = () => {
           {/* General Settings Tab */}
           {activeTab === 'general' && (
             <div className="space-y-5 max-w-xl">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sidebar Option Name:</label>
+                <input
+                  type="text"
+                  value={generalSettings.sidebarOptionName}
+                  onChange={(e) => setGeneralSettings({ ...generalSettings, sidebarOptionName: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Sidebar Option"
+                />
+              </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">School Name:</label>
                 <input
@@ -784,12 +845,49 @@ const Settings = () => {
                   <span className="text-sm text-gray-500">{generalSettings.enableSmsNotifications ? 'Enabled' : 'Disabled'}</span>
                 </div>
               </div>
+
               <button
                 onClick={saveGeneralSettings}
                 className="mt-4 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
               >
                 <Save className="w-4 h-4" />
                 Save Changes
+              </button>
+            </div>
+          )}
+
+          {/* Sidebar Option Tab */}
+          {activeTab === 'sidebar-option' && (
+            <div className="space-y-5 max-w-xl">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{generalSettings.sidebarOptionName || 'Sidebar Option'}</h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Toggle sidebar page visibility for the section items below.</p>
+              </div>
+              {['Dashboard', 'Students', 'Teachers', 'Classes', 'Attendance', 'Messages'].map((itemName) => (
+                <div key={itemName} className="flex items-center justify-between gap-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700">
+                  <div>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{itemName}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Show or hide {itemName} in the sidebar.</p>
+                  </div>
+                  <label className="inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={sidebarVisibilitySettings[itemName] ?? true}
+                      onChange={() => setSidebarVisibilitySettings(prev => ({
+                        ...prev,
+                        [itemName]: !prev[itemName]
+                      }))}
+                      className="h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    />
+                  </label>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={saveSidebarVisibilitySettings}
+                className="w-full px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
+              >
+                Save Sidebar Option Visibility
               </button>
             </div>
           )}
@@ -2039,6 +2137,56 @@ const Settings = () => {
                   })}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Sidebar Visibility Tab */}
+          {activeTab === 'sidebar-option' && (
+            <div className="space-y-6 max-w-2xl">
+              <div className="border-b border-gray-200 dark:border-gray-700 pb-4">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                  Sidebar Menu Visibility
+                </h2>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Select which main menu items should be visible in the sidebar.
+                </p>
+              </div>
+
+              <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg space-y-4 border border-gray-200 dark:border-gray-700">
+                {Object.keys(sidebarVisibilitySettings).map((menuItem) => (
+                  <div key={menuItem} className="flex items-center justify-between py-2 border-b last:border-0 border-gray-200 dark:border-gray-700">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {menuItem}
+                    </label>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={sidebarVisibilitySettings[menuItem]}
+                      onClick={() => setSidebarVisibilitySettings({ 
+                        ...sidebarVisibilitySettings, 
+                        [menuItem]: !sidebarVisibilitySettings[menuItem] 
+                      })}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        sidebarVisibilitySettings[menuItem] ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'
+                      }`}
+                    >
+                      <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        sidebarVisibilitySettings[menuItem] ? 'translate-x-6' : 'translate-x-1'
+                      }`} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2">
+                <button
+                  onClick={saveSidebarVisibilitySettings}
+                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2 shadow-sm"
+                >
+                  <Save className="w-4 h-4" />
+                  Save Visibility Settings
+                </button>
+              </div>
             </div>
           )}
 
